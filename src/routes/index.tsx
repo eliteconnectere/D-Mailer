@@ -113,7 +113,7 @@ function Landing() {
               </div>
             </div>
             <span className="text-[15px] font-semibold text-ink">
-              Elite <span className="text-brand">Connectere</span>
+              D'<span className="text-brand">Mailer</span>
             </span>
           </div>
           <Link to="/auth" className="rounded-full border border-line px-3 py-1.5 text-[12.5px] font-semibold text-ink">
