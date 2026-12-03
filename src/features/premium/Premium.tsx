@@ -28,7 +28,7 @@ export const PRICES: Record<
     perks: "60 Gmail profiles · 200,000 sends",
   },
   promaxx: {
-    title: "Elite Studio ProMaxx",
+    title: "D'Mailer ProMaxx",
     normal: 5000,
     promo: 4500,
     perks: "75 Gmail profiles · 300,000 sends · Night Mode · Studios · Sounds",
@@ -176,8 +176,8 @@ export function upgradeOptions(current: string, only?: Array<PlanId | string>): 
 
 function cleanReason(reason: string): string {
   return reason
-    .replace(/Plan\s*3/gi, "Elite Studio ProMaxx")
-    .replace(/plan\s*3/gi, "Elite Studio ProMaxx")
+    .replace(/Plan\s*3/gi, "D'Mailer ProMaxx")
+    .replace(/plan\s*3/gi, "D'Mailer ProMaxx")
     .replace(/Plan\s*2/gi, "Standard")
     .replace(/Plan\s*1/gi, "Starter");
 }
@@ -208,7 +208,7 @@ export function PremiumUnlock({
             <Lock className="size-4 text-brand" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[16px] font-bold text-ink">Unlock Elite</p>
+            <p className="text-[16px] font-bold text-ink">Unlock D'Mailer ProMaxx</p>
             <p className="text-[11.5px] leading-snug text-ink-soft">{cleanReason(reason)}</p>
           </div>
           <button onClick={onClose} aria-label="Close">
