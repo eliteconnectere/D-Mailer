@@ -10,7 +10,7 @@ const UNSUBSCRIBE_FOOTER_HTML = `
 <hr style="border: none; border-top: 1px solid #eaeaea; margin: 20px 0;">
 <div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #eeeeee; text-align: center; font-size: 12px; color: #777777; font-family: sans-serif;">
   You received this email because your address is subscribed to communications via D'Mailer.<br>
-  If you no longer wish to receive these emails, you can <a href="https://eliteconnectere.site/unsubscribe" style="color: #0066cc; text-decoration: underline;">unsubscribe here</a>.
+  If you no longer wish to receive these emails, you can <a href="https://d-mailer.vercel.app/unsubscribe" style="color: #0066cc; text-decoration: underline;">unsubscribe here</a>.
 </div>
 `.trim();
 
