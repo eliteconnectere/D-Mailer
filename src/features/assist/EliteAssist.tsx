@@ -1502,7 +1502,7 @@ export function EliteAssist({
                 const item = { id: "rex-" + crypto.randomUUID(), title, subject, body, category, tag: ({ direct: "Direct", friendly: "Friendly", partnership: "Partnership", followup: "Follow-up", value: "Value / Resource" } as Record<string, string>)[category] };
                 window.localStorage.setItem(key, JSON.stringify([item, ...existing].slice(0, 500)));
                 window.dispatchEvent(new CustomEvent("ec-snippets-updated"));
-                const savedReply = "Saved **" + title + "** to Elite Radar Hub → Snippets. Nothing was sent.";
+                const savedReply = "Saved **" + title + "** to D'M Radar Hub → Snippets. Nothing was sent.";
                 setMsgs(current => [...current, { role: "assistant", content: savedReply }]);
                 await persistMessage("assistant", savedReply);
                 break;
@@ -1557,7 +1557,7 @@ export function EliteAssist({
           const item = { id: "rex-" + crypto.randomUUID(), title, subject, body, category, tag: ({direct:"Direct",friendly:"Friendly",partnership:"Partnership",followup:"Follow-up",value:"Value / Resource"} as Record<string,string>)[category] };
           window.localStorage.setItem(key, JSON.stringify([item, ...existing].slice(0, 500)));
           window.dispatchEvent(new CustomEvent("ec-snippets-updated"));
-          const saved = "Saved **" + title + "** to Elite Radar Hub → Snippets. " + (subject ? "The subject and message were saved exactly as shown." : "The message was saved without a subject.") + " Nothing was added to Planner or Campaign Templates, and nothing was sent.";
+          const saved = "Saved **" + title + "** to D'M Radar Hub → Snippets. " + (subject ? "The subject and message were saved exactly as shown." : "The message was saved without a subject.") + " Nothing was added to Planner or Campaign Templates, and nothing was sent.";
           setLastSource("local");
           setSuggests([]);
           setMsgs([...next, { role: "assistant", content: saved }]);
@@ -1861,8 +1861,8 @@ export function EliteAssist({
     } catch (e) {
       setLastSource("local");
       const errorReply = e instanceof Error
-        ? `${e.message}\n\nTry again, or email eliteconnectere@gmail.com.`
-        : "Something went wrong. Try again, or email eliteconnectere@gmail.com.";
+        ? `${e.message}\n\nTry again, or use the Support page.`
+        : "Something went wrong. Try again, or use the Support page.";
       setMsgs([...next, { role: "assistant", content: errorReply }]);
       await persistMessage("assistant", errorReply);
     } finally {
@@ -1926,7 +1926,7 @@ export function EliteAssist({
   const openChips = suggests;
 
   return (
-    <div className="fixed inset-0 z-[75] flex flex-col bg-background" role="dialog" aria-label="Rex Elite Assist">
+    <div className="fixed inset-0 z-[75] flex flex-col bg-background" role="dialog" aria-label="Rex — D'Mailer Assistant">
       <header className="flex items-center gap-2 border-b border-line px-4 py-3">
         <span className="grid size-9 place-items-center rounded-full bg-brand text-primary-foreground">
           <RexAvatar size="tiny" />
