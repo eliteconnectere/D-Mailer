@@ -4,9 +4,9 @@ import { REVIEW_HEAD, ReviewPrivacy } from "@/features/review/ReviewPages";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
-    links: [{ rel: "canonical", href: "https://eliteconnectere.site/privacy" }],
+    links: [{ rel: "canonical", href: "https://d-mailer.vercel.app/privacy" }],
     meta: [
-      { property: "og:url", content: "https://eliteconnectere.site/privacy" },
+      { property: "og:url", content: "https://d-mailer.vercel.app/privacy" },
       { title: "Privacy Policy · D'Mailer" },
       {
         name: "description",
@@ -549,7 +549,7 @@ function Privacy() {
           </p>
           <p>
             <Link to="/support" className="font-semibold text-brand underline">
-              eliteconnectere.site/support
+              d-mailer.vercel.app/support
             </Link>
           </p>
           <p className="text-[12px]">
