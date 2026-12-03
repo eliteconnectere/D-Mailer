@@ -1401,7 +1401,10 @@ function Workspace() {
       .then(({ data, error }: { data: { status: string; requested_at: string; expires_at: string } | null; error: unknown }) => {
         if (!active) return;
         if (error) {
-          console.warn("Could not restore the erasure countdown.", error);
+          console.warn("Could not restore the erasure countdown; allowing the workspace to open while the status service recovers.", error);
+          setEraseRequest(null);
+          setEraseNow(Date.now());
+          setEraseStatusChecked(true);
           return;
         }
         setEraseRequest(data?.status === "countdown" ? data as { status: "countdown"; requested_at: string; expires_at: string } : null);
