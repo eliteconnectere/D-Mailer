@@ -95,7 +95,7 @@ export const Route = createFileRoute("/api/public/gmail/callback")({
           }
           const detail =
             out.reason === "banned" || out.reason === "suspended"
-              ? out.message ?? "This Gmail is currently restricted from Elite Engine."
+              ? out.message ?? "This Gmail is currently restricted from D'M Engine."
               : out.reason === "no_send_scope"
                 ? "Sending permission wasn't ticked. Return to the app and connect again, allowing “Send email on your behalf”."
                 : out.reason === "limit_reached"
