@@ -438,7 +438,7 @@ function AuthPage() {
             </div>
           </div>
           <span className="text-[15px] font-semibold text-ink">
-            Elite <span className="text-brand">Connectere</span>
+            D'<span className="text-brand">Mailer</span>
           </span>
         </div>
       </header>
