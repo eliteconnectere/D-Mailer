@@ -125,7 +125,7 @@ const COLOR_TARGETS: { key: ColorKey; label: string; fallback: HSL }[] = [
   { key: "lineColor", label: "Borders & dividers", fallback: { h: 230, s: 25, l: 90 } },
 ];
 const PRESETS: { name: string; patch: Partial<AppSettings> }[] = [
-  { name: "Elite default", patch: { accent: null, inkColor: null, surfaceColor: null, lineColor: null, radius: 1, shadow: 0, font: "outfit", weight: 0 } },
+  { name: "D'Mailer default", patch: { accent: null, inkColor: null, surfaceColor: null, lineColor: null, radius: 1, shadow: 0, font: "outfit", weight: 0 } },
   { name: "Ocean", patch: { accent: { h: 205, s: 80, l: 45 }, inkColor: { h: 215, s: 60, l: 22 }, surfaceColor: { h: 205, s: 60, l: 96 }, lineColor: { h: 205, s: 40, l: 88 } } },
   { name: "Forest", patch: { accent: { h: 155, s: 60, l: 36 }, inkColor: { h: 160, s: 45, l: 18 }, surfaceColor: { h: 140, s: 30, l: 95 }, lineColor: { h: 140, s: 20, l: 86 } } },
   { name: "Royal", patch: { accent: { h: 268, s: 60, l: 50 }, inkColor: { h: 262, s: 50, l: 24 }, surfaceColor: { h: 265, s: 40, l: 96 }, lineColor: { h: 265, s: 25, l: 89 } } },
@@ -184,9 +184,9 @@ export function Studio({
           <div className="flex items-start gap-2 rounded-2xl border border-brand/25 bg-brand-soft p-3 text-[12px] leading-snug text-brand">
             <Lock className="mt-0.5 size-4 shrink-0" />
             <div className="flex-1">
-              Workspace Appearance is included with Elite Studio ProMaxx. You can look around, but changes are locked.
+              Workspace Appearance is included with D'Mailer ProMaxx. You can look around, but changes are locked.
               <button onClick={onUpgrade} className="mt-2 block rounded-full bg-brand px-3 py-1.5 text-[12px] font-semibold text-background">
-                See Elite Studio ProMaxx
+                See D'Mailer ProMaxx
               </button>
             </div>
           </div>
@@ -293,7 +293,7 @@ export function Studio({
           }
           className="w-full rounded-full border border-line py-2.5 text-[12.5px] font-semibold text-ink disabled:opacity-40"
         >
-          Reset everything to the Elite default
+          Reset everything to the D'Mailer default
         </button>
         <section className="card-shell space-y-3 rounded-2xl border border-line">
           <p className="label-caps">Interface shape mode</p>
