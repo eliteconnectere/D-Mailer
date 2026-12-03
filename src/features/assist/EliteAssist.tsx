@@ -1861,8 +1861,8 @@ export function EliteAssist({
     } catch (e) {
       setLastSource("local");
       const errorReply = e instanceof Error
-        ? `${e.message}\n\nTry again, or email support@d-mailer.vercel.app.`
-        : "Something went wrong. Try again, or email support@d-mailer.vercel.app.";
+        ? `${e.message}\n\nTry again, or email eliteconnectere@gmail.com.`
+        : "Something went wrong. Try again, or email eliteconnectere@gmail.com.";
       setMsgs([...next, { role: "assistant", content: errorReply }]);
       await persistMessage("assistant", errorReply);
     } finally {
