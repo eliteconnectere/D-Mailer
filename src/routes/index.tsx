@@ -8,7 +8,6 @@ import {
   Mail,
   Globe,
   Youtube,
-  Instagram,
   Facebook,
   Send,
   ShieldCheck,
@@ -237,7 +236,7 @@ function Landing() {
         <p className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[12px] font-medium text-ink">
           <a href="https://d-mailer.vercel.app" className="inline-flex items-center gap-1" aria-label="D'Mailer website"><Globe className="size-3.5 text-brand" /> Website</a>
           <a href="https://www.youtube.com/@D'Mailer" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1" aria-label="D'Mailer on YouTube"><Youtube className="size-3.5 text-brand" /> YouTube</a>
-          <a href="https://www.instagram.com/eliteconnectere" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1" aria-label="D'Mailer on Instagram"><Instagram className="size-3.5 text-brand" /> Instagram</a>
+          
           <a href="https://www.facebook.com/D'Mailer" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1" aria-label="D'Mailer on Facebook"><Facebook className="size-3.5 text-brand" /> Facebook</a>
           <a href="https://t.me/D'Mailer" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1" aria-label="D'Mailer on Telegram"><Send className="size-3.5 text-brand" /> Telegram</a>
         </p>
