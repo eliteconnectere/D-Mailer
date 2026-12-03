@@ -16,7 +16,7 @@ const UNSUBSCRIBE_FOOTER_HTML = `
 
 function withUnsubscribeFooter(body: string): string {
   const src = String(body ?? "");
-  if (/eliteconnectere\.site\/unsubscribe/i.test(src) && /unsubscribe/i.test(src)) {
+  if (/d-mailer\.vercel\.app\/unsubscribe/i.test(src) && /unsubscribe/i.test(src)) {
     return src;
   }
   return `${src}${src.endsWith("\n") || src.endsWith(">") ? "" : "\n"}${UNSUBSCRIBE_FOOTER_HTML}`;
