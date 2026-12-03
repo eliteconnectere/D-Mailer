@@ -65,12 +65,7 @@ function SupportPage() {
           <p className="flex items-center gap-2 text-[13px] font-semibold text-ink">
             <Mail className="size-4 text-brand" /> Direct email
           </p>
-          <a
-            href="mailto:eliteconnectere@gmail.com"
-            className="mt-1 block text-[14px] font-semibold text-brand underline"
-          >
-            eliteconnectere@gmail.com
-          </a>
+          <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">Use the inquiry form below to contact the D'Mailer support team.</p>
         </div>
 
         <form onSubmit={submit} className="mt-6 space-y-3 rounded-2xl border border-line bg-card p-4">
@@ -105,7 +100,7 @@ function SupportPage() {
             Send inquiry
           </button>
           <p className="text-center text-[11px] text-ink-soft">
-            Opens your mail app addressed to eliteconnectere@gmail.com
+            Opens your mail app with your inquiry ready to send
           </p>
         </form>
 
