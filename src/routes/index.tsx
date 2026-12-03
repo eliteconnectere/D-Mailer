@@ -21,7 +21,7 @@ import {
   ArrowDown,
 } from "lucide-react";
 
-const URL = "https://eliteconnectere.site/";
+const URL = "https://d-mailer.vercel.app/";
 const TITLE = GOOGLE_REVIEW_MODE ? REVIEW_HEAD.home.title : "D'Mailer — AI-Powered Campaign Workspace with Rex";
 const DESC = GOOGLE_REVIEW_MODE ? REVIEW_HEAD.home.desc :
   "D'Mailer is an AI-powered outreach workspace with Rex, an AI Workspace Agent designed to reason, create, and operate connected app features with approval for consequential actions.";
@@ -29,7 +29,7 @@ const DESC = GOOGLE_REVIEW_MODE ? REVIEW_HEAD.home.desc :
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { property: "og:image", content: "https://eliteconnectere.site/icon-512.png" },
+      { property: "og:image", content: "https://d-mailer.vercel.app/icon-512.png" },
       { title: TITLE },
       { name: "description", content: DESC },
       { name: "google-site-verification", content: "VFwjI5_OReIQtWS2Pxc7ftZ-tZCwQhHcHiQuPQgaXXM" },
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/")({
       { property: "og:url", content: URL },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:image", content: "https://eliteconnectere.site/icon-512.png" },
+      { name: "twitter:image", content: "https://d-mailer.vercel.app/icon-512.png" },
     ],
     links: [{ rel: "canonical", href: URL }],
     scripts: [
