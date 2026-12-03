@@ -232,7 +232,7 @@ export function TeamPanel({ onClose }: { onClose?: () => void }) {
       {!loading && !canManage && !membership && !pendingInvite && (
         <div className="rounded-xl border border-line bg-soft px-3 py-3 text-[12px] leading-relaxed text-ink-soft">
           Hotspot sharing is available on <strong className="text-ink">Premium</strong>,{" "}
-          <strong className="text-ink">Elite Studio ProMaxx</strong>, and{" "}
+          <strong className="text-ink">D'Mailer ProMaxx</strong>, and{" "}
           <strong className="text-ink">Company</strong> plans.
         </div>
       )}
