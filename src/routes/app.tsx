@@ -3694,8 +3694,8 @@ function removeCategory(kind: "duplicate" | "risky") {
             </div>
           </div>
           <h1 className="text-[16px] font-bold tracking-tight">
-            <span className="text-ink">Elite </span>
-            <span className="text-brand">Connectere</span>
+            <span className="text-ink">D'</span>
+            <span className="text-brand">Mailer</span>
           </h1>
           <div className="ml-auto flex items-center gap-1.5">
             <button
