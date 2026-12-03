@@ -4,7 +4,7 @@ import { Mail, MessageSquare, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { normalizeGmailAddress, isValidGmailAddress } from "@/lib/gmail-email";
 
-const URL = "https://eliteconnectere.site/support";
+const URL = "https://d-mailer.vercel.app/support";
 const TITLE = "Support · D'Mailer";
 const DESC = "Contact D'Mailer support for help with Rex AI, campaign workspace features, billing, privacy, or shared access.";
 
@@ -58,7 +58,7 @@ function SupportPage() {
       <section className="mx-auto max-w-2xl px-5 py-10">
         <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Support</h1>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-          Questions about Elite Engine, billing, or connection sharing? Reach us below.
+          Questions about D'M Engine, billing, or connection sharing? Reach us below.
         </p>
 
         <div className="mt-6 rounded-2xl border border-line bg-card p-4">
