@@ -411,9 +411,11 @@ export async function accountOperationalTracker(userId: string) {
   const [{ data: profiles, error: profileError }, { data: presence, error: presenceError }, { data: campaigns, error: campaignError }] = await Promise.all([
     db.from("gmail_profiles").select("id,account_email,slot,created_at,email_key").eq("user_id", userId).eq("connector_id", "google_mail").order("position", { ascending: true }),
     db.from("user_presence").select("last_seen,user_agent,platform").eq("user_id", userId).maybeSingle(),
-    // Include the latest campaign records regardless of status. A "ready" campaign
-    // can still have thousands of pending recipients and must not disappear.
-    db.from("workspace_campaigns").select("id,subject,status,recipient_count,sent_count,last_mode,created_at,updated_at").eq("user_id", userId).order("updated_at", { ascending: false }).limit(10),
+    // This is a live operational snapshot, not a campaign history list.
+    // Show only the most recently updated campaign so unrelated older campaigns
+    // cannot be mixed into the current operation. Historical campaign records
+    // and recipient ledgers remain untouched in the database.
+    db.from("workspace_campaigns").select("id,subject,status,recipient_count,sent_count,last_mode,created_at,updated_at").eq("user_id", userId).order("updated_at", { ascending: false }).limit(1),
   ]);
   if (profileError) throw profileError;
   if (presenceError) throw presenceError;
