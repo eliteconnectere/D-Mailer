@@ -34,7 +34,7 @@ export const ELITE_TIPS: Tip[] = [
   { id: "status", target: "progress", when: "elite", title: "Follow progress", body: "Progress shows SENDING, PAUSED or IDLE. Pause or Reset from the same area when allowed." },
   { id: "menu-hub", target: "menu", when: "both", title: "Workspace menu", body: "The menu opens Settings, tools, billing shortcuts, and account actions." },
   { id: "settings-hub", target: "settings-entry", when: "both", title: "Settings", body: "Settings holds notifications, sounds, protection, customization, and account tools. Opening Settings does not start this tip by itself." },
-  { id: "radar-hub", target: "radar", when: "elite", title: "Elite Radar Hub", body: "Radar is campaign health: progress, quarantine vault, and snippets." },
+  { id: "radar-hub", target: "radar", when: "elite", title: "D'M Radar Hub", body: "Radar is campaign health: progress, quarantine vault, and snippets." },
   { id: "private-chat", target: "chat", when: "elite", title: "Private Chat", body: "Private Chat is for people on your workspace (eligible plans)." },
   { id: "custom-studio", target: "studio", when: "elite", title: "Workspace Appearance & Ambient Effects", body: "Workspace Appearance and Ambient Effects change appearance only — not how D'M Engine sends." },
   { id: "notifications-bell", target: "bell", when: "both", title: "Notification center", body: "The bell is your in-app alert inbox. Preferences live under Settings → Notification and Sound Management." },
