@@ -1329,7 +1329,7 @@ function Workspace() {
       return;
     }
     if ((next === "elite" || next === "group") && entitlements && !entitlements.premium && !entitlements.trialActive && !entitlements.communityPromo) {
-      askUpgrade("Your 5-day Elite Engine free trial has ended. Subscribe to keep using Elite Engine.");
+      askUpgrade("Your 5-day D'M Engine free trial has ended. Subscribe to keep using D'M Engine.");
       return;
     }
     setPhase("out");
@@ -1764,7 +1764,7 @@ function Workspace() {
       if (result.locked) {
         askUpgrade(
           result.reason === "trial_expired"
-            ? "Your 5-day Elite Engine free trial has ended. Subscribe to keep using Elite Engine."
+            ? "Your 5-day D'M Engine free trial has ended. Subscribe to keep using D'M Engine."
             : result.reason === "profile_limit"
               ? `You've connected ${result.limit} of ${result.limit} Gmail profiles on your plan. Upgrade to add more.`
               : "The free trial allows 5 Gmail profiles per day, and today's are used. Disconnecting doesn't free one up. Subscribe to connect more.",
@@ -2387,7 +2387,7 @@ function removeCategory(kind: "duplicate" | "risky") {
 
   /* Standard Mode is manual: each recipient draft opens only after an explicit row tap. */
 
-  /* Elite Engine — real Gmail sending. Nothing counts unless Gmail confirms it. */
+  /* D'M Engine — real Gmail sending. Nothing counts unless Gmail confirms it. */
   useEffect(() => {
     if (mode !== "elite") return;
     if (engine !== "sending" || !scout) return;
@@ -2549,8 +2549,8 @@ function removeCategory(kind: "duplicate" | "risky") {
         finishCampaignRun("paused", true);
         setNextInSec(null);
         const message = result.reason === "project_daily_quota"
-          ? "Elite Engine paused — Google's project-wide Gmail API daily quota was reached. Unsent recipients are preserved; sending can resume after the Pacific-Time reset."
-          : "Elite Engine paused — Google temporarily rate-limited the shared Gmail API project. Unsent recipients are preserved during the cooldown.";
+          ? "D'M Engine paused — Google's project-wide Gmail API daily quota was reached. Unsent recipients are preserved; sending can resume after the Pacific-Time reset."
+          : "D'M Engine paused — Google temporarily rate-limited the shared Gmail API project. Unsent recipients are preserved during the cooldown.";
         log(message, "campaignPaused");
         toast.warning(message);
         return;
@@ -2570,8 +2570,8 @@ function removeCategory(kind: "duplicate" | "risky") {
 
       if (result.reason !== "all_exhausted") recordCampaignRecipient(next.email, "failed", result.message ?? result.reason ?? "Gmail could not complete this recipient.", next.name);
       if (result.reason === "trial_expired") {
-        stop("Elite Engine free trial has ended — campaign stopped");
-        askUpgrade("Your 5-day Elite Engine free trial has ended. Subscribe to keep using Elite Engine.");
+        stop("D'M Engine free trial has ended — campaign stopped");
+        askUpgrade("Your 5-day D'M Engine free trial has ended. Subscribe to keep using D'M Engine.");
         void refreshEntitlements();
         return;
       }
@@ -2657,7 +2657,7 @@ function removeCategory(kind: "duplicate" | "risky") {
         return;
       }
       const first = pendingRows[0]!;
-      // A Gmail CC/BCC message has one subject/body. Preserve Elite Engine's
+      // A Gmail CC/BCC message has one subject/body. Preserve D'M Engine's
       // prepared variants/personalisation by grouping only recipients with
       // identical rendered content into this API message. Other content groups
       // remain queued and are processed by the next iteration.
@@ -2854,7 +2854,7 @@ function removeCategory(kind: "duplicate" | "risky") {
     if ((mode === "elite" || mode === "group") && !canSendElite) {
       throw new Error("No connected Gmail profile currently has available sending capacity. Connect or free up a Gmail sending profile, then try again.");
     }
-    const modeLabel = mode === "group" ? "Multi-Recipient" : mode === "elite" ? "Elite Engine" : "Standard Mode";
+    const modeLabel = mode === "group" ? "Multi-Recipient" : mode === "elite" ? "D'M Engine" : "Standard Mode";
     toast.success(`Rex checked ${pending.length.toLocaleString()} safe unsent recipients in ${modeLabel}.`);
     log(`Rex prepared a ${modeLabel} campaign preview for ${pending.length} safe unsent recipients. No messages have been sent.`, "campaignPaused");
     return JSON.stringify({ recipientCount: pending.length, subject, body });
@@ -2904,8 +2904,8 @@ function removeCategory(kind: "duplicate" | "risky") {
     if ((mode === "elite" || mode === "group") && gmailProjectQuota.status !== "active") {
       if (source === "manual") {
         toast.warning(gmailProjectQuota.status === "daily_limit"
-          ? "Elite Engine is paused until Google's Gmail API daily project quota resets. Your unsent recipients are safe."
-          : "Elite Engine is briefly paused by Google's Gmail API rate limit. Please wait for the cooldown.");
+          ? "D'M Engine is paused until Google's Gmail API daily project quota resets. Your unsent recipients are safe."
+          : "D'M Engine is briefly paused by Google's Gmail API rate limit. Please wait for the cooldown.");
       }
       return false;
     }
@@ -2997,8 +2997,8 @@ function removeCategory(kind: "duplicate" | "risky") {
         finishCampaignRun("paused", true);
         setNextInSec(null);
         const message = status === "daily_limit"
-          ? "Elite Engine paused — Google's shared Gmail API daily project quota was reached. Unsent recipients are preserved until the Pacific-Time reset."
-          : "Elite Engine paused briefly — Google rate-limited the shared Gmail API project. Your current recipient remains pending.";
+          ? "D'M Engine paused — Google's shared Gmail API daily project quota was reached. Unsent recipients are preserved until the Pacific-Time reset."
+          : "D'M Engine paused briefly — Google rate-limited the shared Gmail API project. Your current recipient remains pending.";
         log(message, "campaignPaused");
         toast.warning(message);
       }
@@ -3139,12 +3139,12 @@ function removeCategory(kind: "duplicate" | "risky") {
     }
     if ((mode === "elite" || mode === "group") && gmailProjectQuota.status !== "active") {
       toast.warning(gmailProjectQuota.status === "daily_limit"
-        ? "Elite Engine is paused until Google's Gmail API daily project quota resets. Your unsent recipients are safe."
-        : "Elite Engine is briefly paused by Google's Gmail API rate limit. Please wait for the cooldown.");
+        ? "D'M Engine is paused until Google's Gmail API daily project quota resets. Your unsent recipients are safe."
+        : "D'M Engine is briefly paused by Google's Gmail API rate limit. Please wait for the cooldown.");
       return false;
     }
     if (engine === "sending") {
-      toast.info("Elite Engine is already running; no second campaign was started.");
+      toast.info("D'M Engine is already running; no second campaign was started.");
       return false;
     }
     if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -3165,7 +3165,7 @@ function removeCategory(kind: "duplicate" | "risky") {
       removeStatuses(["duplicate", "risky"]);
       setCleanupHandled(true);
       toast.info(
-        `Saved ${counts.risky + counts.duplicate} risky/duplicate lead(s) to Vault. Sending safe contacts${mode === "group" ? " with Multi-Recipient Sending" : mode === "elite" ? " on Elite Engine" : " in Standard Mode"}…`,
+        `Saved ${counts.risky + counts.duplicate} risky/duplicate lead(s) to Vault. Sending safe contacts${mode === "group" ? " with Multi-Recipient Sending" : mode === "elite" ? " on D'M Engine" : " in Standard Mode"}…`,
       );
     }
     const effectiveRecipients = recipients.filter((r) => r.status !== "duplicate" && r.status !== "risky");
@@ -3207,7 +3207,7 @@ function removeCategory(kind: "duplicate" | "risky") {
       guideTo(
         "profiles",
         profiles.length === 0
-          ? "Connect a Google profile — Elite Engine sends from your own Gmail."
+          ? "Connect a Google profile — D'M Engine sends from your own Gmail."
           : "Every connected profile has reached its limit. Connect another to continue.",
       );
       return false;
@@ -3260,7 +3260,7 @@ function removeCategory(kind: "duplicate" | "risky") {
           persistentWorkspaceCampaignInstanceKeyRef.current = crypto.randomUUID();
         }
         // Multi-Recipient mode sends one Gmail message per identical prepared-content group.
-        // Different Elite Engine variants are queued as separate CC/BCC messages.
+        // Different D'M Engine variants are queued as separate CC/BCC messages.
         const sharedCampaign = await createOrResumeWorkspaceCampaign({ data: {
           recipients: inRange.map((g) => g.email),
           subject: firstMessage?.subject ?? "",
@@ -3319,7 +3319,7 @@ function removeCategory(kind: "duplicate" | "risky") {
         handedOffCount: initialHandedOff.length, recipients: [...initialSkipped, ...initialHandedOff] }, ...previous].slice(0, 5));
     }
 
-    // Manual execution stays in Elite Engine. Rex approval is only for campaigns explicitly prepared in Rex.
+    // Manual execution stays in D'M Engine. Rex approval is only for campaigns explicitly prepared in Rex.
     rangeConfirmedRef.current = false;
     setAutoResumePending(false);
     setEngine("sending");
@@ -3328,7 +3328,7 @@ function removeCategory(kind: "duplicate" | "risky") {
       localStorage.removeItem("ec-engine-resume");
     } catch {}
     setScout(true);
-    log(mode === "group" ? "Campaign started — Multi-Recipient Sending is delivering through Gmail." : mode === "elite" ? "Campaign started — Elite Engine is now sending." : "Campaign started — Standard Mode is ready.", "campaignStarted");
+    log(mode === "group" ? "Campaign started — Multi-Recipient Sending is delivering through Gmail." : mode === "elite" ? "Campaign started — D'M Engine is now sending." : "Campaign started — Standard Mode is ready.", "campaignStarted");
     return true;
   }
 
@@ -3573,7 +3573,7 @@ function removeCategory(kind: "duplicate" | "risky") {
               }, 80);
             } else if (p === "connect-gmail") {
               if (mode !== "elite") {
-                toast.info("Gmail profile connection is available in Elite Engine mode. Switch modes to open this section.");
+                toast.info("Gmail profile connection is available in D'M Engine mode. Switch modes to open this section.");
               } else {
                 setPanel("none");
                 window.setTimeout(() => {
@@ -3763,7 +3763,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                       {settings.sendingMode === "both" && (
                         <MenuToggle
                           icon={Zap}
-                          label="Elite Engine mode"
+                          label="D'M Engine mode"
                           on={mode === "elite"}
                           onClick={() => switchMode(mode === "elite" ? "standard" : "elite")}
                         />
@@ -4571,7 +4571,7 @@ function removeCategory(kind: "duplicate" | "risky") {
         <Card className="!py-2.5">
           <div className="animate-fade-in">
             <h2 className="text-[17px] font-bold leading-tight text-ink">
-              {mode === "standard" ? "Fast Mail Send" : mode === "group" ? "Multi-Recipient Sending Workspace" : "Elite Engine Workspace"}
+              {mode === "standard" ? "Fast Mail Send" : mode === "group" ? "Multi-Recipient Sending Workspace" : "D'M Engine Workspace"}
             </h2>
             <p className="mt-0.5 text-[12px] leading-snug text-ink-soft">
               {mode === "standard"
@@ -4603,7 +4603,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                     mode === "elite" ? "bg-brand text-white" : "text-ink-soft"
                   }`}
                 >
-                  <Zap className="size-3.5" /> Elite Engine
+                  <Zap className="size-3.5" /> D'M Engine
                 </button>
               )}
               {(settings.sendingMode === "group" || settings.sendingMode === "all") && (
@@ -4904,7 +4904,7 @@ function removeCategory(kind: "duplicate" | "risky") {
               </div>
               {entitlements?.communityPromo && (
                 <p className="mt-2 rounded-xl border border-brand/25 bg-brand/5 px-3 py-2 text-[11px] leading-relaxed text-ink-soft">
-                  December Bloodline privilege: enjoy the full workspace for 15 days from your account registration, connect up to 25 Gmail accounts, and use Elite Engine campaign features. Night Mode and interface customization remain locked.
+                  December Bloodline privilege: enjoy the full workspace for 15 days from your account registration, connect up to 25 Gmail accounts, and use D'M Engine campaign features. Night Mode and interface customization remain locked.
                 </p>
               )}
 
@@ -5092,12 +5092,12 @@ function removeCategory(kind: "duplicate" | "risky") {
                 {gmailProjectQuota.status !== "active" && (
                   <div role="status" aria-live="polite" className="mb-3 rounded-xl border border-brand/30 bg-brand-soft p-3 text-[12px] text-ink">
                     <p className="font-bold text-brand">
-                      {gmailProjectQuota.status === "daily_limit" ? "Elite Engine paused — daily Google quota" : "Elite Engine paused — Google rate limit"}
+                      {gmailProjectQuota.status === "daily_limit" ? "D'M Engine paused — daily Google quota" : "D'M Engine paused — Google rate limit"}
                     </p>
                     <p className="mt-1 leading-relaxed">
                       {gmailProjectQuota.status === "daily_limit"
                         ? "The shared Gmail API project has reached its daily quota. Your unsent recipients remain in this workspace. Automated sending resumes after midnight Pacific Time."
-                        : "Google has temporarily limited requests from the shared Gmail API project. Your current recipient is still pending; Elite Engine will resume after the cooldown."}
+                        : "Google has temporarily limited requests from the shared Gmail API project. Your current recipient is still pending; D'M Engine will resume after the cooldown."}
                     </p>
                     <button
                       type="button"
@@ -5386,7 +5386,7 @@ function removeCategory(kind: "duplicate" | "risky") {
               Found {confirming.duplicate > 0 ? `${confirming.duplicate} duplicate(s)` : ""}{confirming.duplicate > 0 && confirming.risky > 0 ? " and " : ""}{confirming.risky > 0 ? `${confirming.risky} unverified/risky domain(s)` : ""}.
             </p>
             <p className="mt-2 text-[11px] leading-snug text-brand bg-brand-soft p-2.5 rounded-xl border border-brand/30">
-              Sending risky emails through Elite Engine can hurt your connected Gmail sender score. Excluded leads are automatically saved to your Recipient Quarantine!
+              Sending risky emails through D'M Engine can hurt your connected Gmail sender score. Excluded leads are automatically saved to your Recipient Quarantine!
             </p>
             <div className="mt-4 flex flex-col gap-2">
               {confirming.risky > 0 && (
@@ -5515,7 +5515,7 @@ function removeCategory(kind: "duplicate" | "risky") {
               <div className="mt-2 rounded-2xl border border-line bg-soft/50 p-2 max-h-60 overflow-y-auto divide-y divide-line/60">
                 {quarantineVault.length === 0 ? (
                   <p className="py-6 text-center text-[12.5px] text-ink-soft">
-                    No leads in quarantine. Valid lists pass directly to Elite Engine.
+                    No leads in quarantine. Valid lists pass directly to D'M Engine.
                   </p>
                 ) : (
                   quarantineVault.map((item, idx) => (
@@ -5806,7 +5806,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                     : "Your plan"
           }
           onRenew={() => {
-            setPremiumReason("Renew your plan to keep Elite Engine and profiles active.");
+            setPremiumReason("Renew your plan to keep D'M Engine and profiles active.");
           }}
         />
       )}
@@ -5834,7 +5834,7 @@ function removeCategory(kind: "duplicate" | "risky") {
           return;
         }
         if ((nextMode === "elite" || nextMode === "group") && entitlements && !entitlements.premium && !entitlements.trialActive && !entitlements.communityPromo) {
-          askUpgrade("Elite Engine requires an eligible subscription or active trial. Upgrade to make it visible and use it.");
+          askUpgrade("D'M Engine requires an eligible subscription or active trial. Upgrade to make it visible and use it.");
           return;
         }
         updateSettings(patch);
@@ -6209,13 +6209,13 @@ Please explain this feature and help me with it. Keep this as a discussion first
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/50 px-3 pb-4 sm:items-center sm:pb-0">
           <div className="flex max-h-[min(94dvh,720px)] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl animate-scale-in">
             <div className="shrink-0 border-b border-line px-4 py-3">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-brand">Elite Engine</p>
-              <h3 className="text-[16px] font-bold leading-snug text-ink">Managing Multiple Gmail Profiles in Elite Engine</h3>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-brand">D'M Engine</p>
+              <h3 className="text-[16px] font-bold leading-snug text-ink">Managing Multiple Gmail Profiles in D'M Engine</h3>
             </div>
 
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3 text-[12.5px] leading-relaxed text-ink-soft">
               <section>
-                <h4 className="text-[12px] font-bold uppercase tracking-wide text-ink">How Elite Engine Works</h4>
+                <h4 className="text-[12px] font-bold uppercase tracking-wide text-ink">How D'M Engine Works</h4>
                 <p className="mt-1.5">
                   When you connect an account using <span className="font-semibold text-ink">Connect with Google</span>, D'Mailer securely receives an OAuth authorization token. Once connected, your account stays active in your campaign pool — even if you sign out of Google in your browser later. Tokens are stored encrypted on our servers Campaign delivery runs in your active browser session and pauses safely if you close the tab or go offline, resuming from the last confirmed recipient when you return..
                 </p>
@@ -6257,13 +6257,13 @@ Please explain this feature and help me with it. Keep this as a discussion first
                 </p>
                 <ul className="mt-2 list-disc space-y-1.5 pl-4">
                   <li>
-                    <span className="font-semibold text-ink">1st flag in a calendar month:</span> the profile is disconnected, suspended from Elite Engine for <span className="font-semibold text-ink">5 days</span>, and monthly capacity is reduced.
+                    <span className="font-semibold text-ink">1st flag in a calendar month:</span> the profile is disconnected, suspended from D'M Engine for <span className="font-semibold text-ink">5 days</span>, and monthly capacity is reduced.
                   </li>
                   <li>
                     <span className="font-semibold text-ink">2nd flag in the same month:</span> suspension extends to <span className="font-semibold text-ink">30 days</span> with a tighter capacity cap.
                   </li>
                   <li>
-                    <span className="font-semibold text-ink">3rd flag in the same month:</span> the address is <span className="font-semibold text-ink">permanently blocked</span> from connecting on Elite Engine. Standard Mode remains available.
+                    <span className="font-semibold text-ink">3rd flag in the same month:</span> the address is <span className="font-semibold text-ink">permanently blocked</span> from connecting on D'M Engine. Standard Mode remains available.
                   </li>
                 </ul>
                 <p className="mt-2">
@@ -6389,7 +6389,7 @@ onExecuteCurrentCampaign={async () => {
             if (settingKey === "sendingPathMode") {
               if (settingValue !== "standard" && settingValue !== "elite") return false;
               if (settingValue === "elite" && entitlements && !entitlements.premium && !entitlements.trialActive && !entitlements.communityPromo) {
-                askUpgrade("Your 5-day Elite Engine free trial has ended. Subscribe to keep using Elite Engine.");
+                askUpgrade("Your 5-day D'M Engine free trial has ended. Subscribe to keep using D'M Engine.");
                 return false;
               }
               switchMode(settingValue);
@@ -6740,7 +6740,7 @@ onExecuteCurrentCampaign={async () => {
         </p>
         <p className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[12px] font-medium text-ink">
           <a
-            href="https://eliteconnectere.site"
+            href="https://d-mailer.vercel.app"
             className="inline-flex items-center gap-1"
             aria-label="D'Mailer website"
           >
