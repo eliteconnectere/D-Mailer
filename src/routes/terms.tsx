@@ -52,7 +52,7 @@ function Terms() {
         <Section title="Agreement to these Terms">
           <p>
             These Terms of Service govern access to and use of D'Mailer, including its
-            campaign workspace, Standard Mode, Elite Engine, recipient management, validation,
+            campaign workspace, Standard Mode, D'M Engine, recipient management, validation,
             personalisation, templates, campaign controls, Planner, Scratch Pad, Smart Fill,
             settings, and any related features.
           </p>
@@ -76,7 +76,7 @@ function Terms() {
             configured on the user's device.
           </p>
           <p>
-            Elite Engine allows users to connect their own Gmail accounts through Google OAuth and
+            D'M Engine allows users to connect their own Gmail accounts through Google OAuth and
             send campaign messages through the Gmail API.
           </p>
           <p>
@@ -155,19 +155,19 @@ function Terms() {
           </p>
         </Section>
 
-        <Section title="Elite Engine and connected Gmail profiles">
+        <Section title="D'M Engine and connected Gmail profiles">
           <p>
-            Elite Engine sends campaign messages through Gmail sending profiles that you have
+            D'M Engine sends campaign messages through Gmail sending profiles that you have
             connected and authorised through Google OAuth.
           </p>
           <p>
             The number of Gmail sending profiles you may connect depends on your active plan or
             promotional privilege (for example, free trial, November community privilege, Starter,
-            Standard, Premium, or Elite Studio ProMaxx). Plan limits range up to 75 profiles on the
+            Standard, Premium, or D'Mailer ProMaxx). Plan limits range up to 75 profiles on the
             highest tier. Your live workspace shows the exact limit for your account.
           </p>
           <p>
-            Elite Engine requires an eligible connected Gmail profile before a campaign can be sent.
+            D'M Engine requires an eligible connected Gmail profile before a campaign can be sent.
           </p>
           <p>
             You are responsible for the Gmail accounts you connect and for ensuring that you are
@@ -182,12 +182,12 @@ function Terms() {
 
         <Section title="Sending limits and identity state">
           <p>
-            Each Gmail identity used by Elite Engine has a daily sending allowance of no more than
+            Each Gmail identity used by D'M Engine has a daily sending allowance of no more than
             420 emails, randomised between 360 and 420.
           </p>
           <p>
             When an identity reaches its applicable allowance, it may enter an Exhausted state and
-            remain unavailable for further Elite Engine sending until its recovery period has ended.
+            remain unavailable for further D'M Engine sending until its recovery period has ended.
           </p>
           <p>
             Sending allowances, exhaustion status, and recovery information are maintained
