@@ -69,7 +69,6 @@ import {
   Copy,
   Globe,
   Youtube,
-  Instagram,
   Facebook,
   Volume2,
   Search,
