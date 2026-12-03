@@ -27,7 +27,7 @@ const UPDATED = "27 October 2026";
 function Brand() {
   return (
     <Link to="/" className="flex items-center gap-2 text-[15px] font-semibold text-ink">
-      <Mail className="size-5 text-brand" /> Elite <span className="text-brand">Connectere</span>
+      <Mail className="size-5 text-brand" /> D'Mailer
     </Link>
   );
 }
@@ -41,7 +41,7 @@ function Footer() {
           <Link to="/learn-more">How it works</Link>
           <Link to="/privacy">Privacy Policy</Link>
           <Link to="/terms">Terms of Service</Link>
-          <a href="mailto:eliteconnectere@gmail.com">Contact</a>
+          <a href="/support">Contact</a>
         </nav>
       </div>
     </footer>
@@ -128,7 +128,7 @@ export function ReviewPrivacy() {
   return (
     <Doc title="Privacy Policy">
       <S title="1. Who we are">
-        <p>D'Mailer ("we", "us") is a web app that lets you write one message and send it, one person at a time, to friends, team members or existing customers from your own Gmail account. Contact: eliteconnectere@gmail.com.</p>
+        <p>D'Mailer ("we", "us") is a web app that lets you write one message and send it, one person at a time, to friends, team members or existing customers from your own Gmail account. Contact: use the D'Mailer Support page.</p>
       </S>
       <S title="2. Information we collect">
         <ul className="list-disc space-y-1 pl-5">
@@ -213,7 +213,7 @@ export function ReviewTerms() {
         <p>The app is provided "as is". We are not responsible for messages Google delays or rejects.</p>
       </S>
       <S title="9. Changes and contact">
-        <p>We may update these terms and will change the date above. Questions: eliteconnectere@gmail.com.</p>
+        <p>We may update these terms and will change the date above. Questions: use the D'Mailer Support page.</p>
       </S>
     </Doc>
   );
