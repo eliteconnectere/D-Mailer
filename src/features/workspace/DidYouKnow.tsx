@@ -38,7 +38,7 @@ export const DID_YOU_KNOW_TIPS: DidYouKnowTip[] = [
   {
     id: "rex-agent-guide",
     title: "Did you know Agent Rex can do this for you?",
-    body: "Rex is an agent inside D'Mailer, not a plain assistant. Full can / cannot list: eliteconnectere.site/rex",
+    body: "Rex is an agent inside D'Mailer, not a plain assistant. Full can / cannot list: d-mailer.vercel.app/rex",
   },
 
   {
