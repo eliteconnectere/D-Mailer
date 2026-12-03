@@ -66,13 +66,13 @@ const ABOUT_APP: GuideSection[] = [
   {
     id: "pacing-delay",
     badge: "Our philosophy",
-    title: "Yes — we intentionally make Elite slower",
+    title: "Yes — we intentionally make D'M Engine slower",
     summary: "Not to frustrate you. To keep your Gmail alive so people can still reply.",
     content: [
       "Think of it this way: the real question is not “How many messages did I execute today?” The real question is “How many people replied — and is my Gmail still trusted tomorrow?”",
       "You can blast 5,000 in a rush and watch most of it sit in spam (or worse, get the account flagged). Someone who sends about 2,000 with a clean list, human pacing, and a clear message often gets more replies — and the same Gmail stays active.",
       "Mailing is not a race. Rushing does not create more revenue; it creates more spam signals. People who used other tools with millisecond-style sending often reported restricted or wiped Gmails. We do not want that ending for you.",
-      "So if Elite feels “slow,” that is the product working. Protecting your reputation protects ours too.",
+      "So if D'M Engine feels “slow,” that is the product working. Protecting your reputation protects ours too.",
     ],
   },
   {
@@ -142,7 +142,7 @@ const IN_APP_FEATURES: GuideSection[] = [
     title: "Send delay + connected Gmail profiles",
     summary: "How fast messages leave, and which Gmail they leave from.",
     content: [
-      "Delay is the pause between Elite sends. Free accounts start at a safer minimum; paid plans unlock slightly faster options. Very short 1s / 2s bursts stay closed on Elite because that pattern looks like a bot to Google.",
+      "Delay is the pause between D'M Engine sends. Free accounts start at a safer minimum; paid plans unlock slightly faster options. Very short 1s / 2s bursts stay closed with D'M Engine because that pattern looks like a bot to Google.",
       "You can connect more than one Gmail. Active / standby profiles let you choose which account is sending. When a profile is exhausted or needs reconnect, the app can move to another connected profile — still under the same Elite rules.",
     ],
   },
@@ -154,18 +154,18 @@ const IN_APP_FEATURES: GuideSection[] = [
     content: [
       "Validate checks your pasted list for typos, dead domains, and duplicates. Bad rows should not ride on your Gmail reputation.",
       "Quarantine Vault keeps risky or unverified leads instead of throwing them away. You can export them or handle them later in Standard Mode if you choose.",
-      "Permanent Send Protection blocks sending the same message to the same address again on Elite. Accidental double-sends are a common path to Report Spam. This stays on for everyone on Engine.",
+      "Permanent Send Protection blocks sending the same message to the same address again with D'M Engine. Accidental double-sends are a common path to Report Spam. This stays on for everyone on Engine.",
     ],
     examples: [
       {
         bad: "sample@gmailll.com",
         reason: "Common typo — domain does not receive mail.",
-        result: "Caught on Validate / pruned before Elite send.",
+        result: "Caught on Validate / pruned before D'M Engine send.",
       },
       {
         bad: "name@fake-company.xyz",
         reason: "No real mail server (MX).",
-        result: "Marked risky → Vault, not Elite blast.",
+        result: "Marked risky → Vault, not D'M Engine blast.",
       },
       {
         bad: "ceo@domain.com (twice)",
@@ -181,7 +181,7 @@ const IN_APP_FEATURES: GuideSection[] = [
     summary: "What people read, and how they can opt out with respect.",
     content: [
       "Templates A/B and {name} / {company} tokens help each line feel written for one person, not a blast.",
-      "Before Elite sends, you confirm recipients opted in. Every Elite email includes a clear unsubscribe link.",
+      "Before D'M Engine sends, you confirm recipients opted in. Every Elite email includes a clear unsubscribe link.",
     ],
   },
   {
@@ -198,10 +198,10 @@ const IN_APP_FEATURES: GuideSection[] = [
   {
     id: "radar-chat",
     badge: "Workspace extras",
-    title: "Elite Radar Hub + Private Chat (when unlocked)",
+    title: "D'M Radar Hub + Private Chat (when unlocked)",
     summary: "Monitor health and talk to your team — not required for a basic send.",
     content: [
-      "Elite Radar Hub is a live view around campaign health: progress, vault, and short message ideas you can apply to a template.",
+      "D'M Radar Hub is a live view around campaign health: progress, vault, and short message ideas you can apply to a template.",
       "Private Chat (on higher plans) is for people on the same workspace who need a quick private channel — separate from email campaigns.",
     ],
   },
