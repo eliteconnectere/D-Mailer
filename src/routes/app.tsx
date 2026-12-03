@@ -597,7 +597,7 @@ function Workspace() {
       .forEach((k) => localStorage.removeItem(k));
     localStorage.setItem(FRESH, "1");
   }, []);
-  // Elite Assist "show me" → switch to the right mode before the guide points at it.
+  // D'M Assist "show me" → switch to the right mode before the guide points at it.
   useEffect(() => {
     const on = (e: Event) => {
       const id = (e as CustomEvent<string>).detail;
@@ -828,7 +828,7 @@ function Workspace() {
       sessionStorage.removeItem("ec_upgraded");
       const planNames: Record<string, string> = {
         starter: "Starter", standard: "Standard", premium: "Premium",
-        promaxx: "Elite Studio ProMaxx", plan1: "Starter", plan2: "Standard", plan3: "Premium",
+        promaxx: "D'Mailer ProMaxx", plan1: "Starter", plan2: "Standard", plan3: "Premium",
       };
       toast.success(`${planNames[upgraded] ?? "Your plan"} is now active for 30 days.`);
       setCelebrate(true);
@@ -2092,7 +2092,7 @@ function Workspace() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "elite-connectere-campaign.csv";
+    a.download = "dmailer-campaign.csv";
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -2292,7 +2292,7 @@ function Workspace() {
     toast.info("No risky recipients to send.");
     return;
   }
-  // Switch to Standard Mode (Mailto) so Elite Gmail accounts are completely protected
+  // Switch to Standard Mode (Mailto) so D'Mailer Gmail accounts are completely protected
   switchMode("standard");
   setRecipients(riskyRecipients);
   const nextGen = buildGenerated(riskyRecipients);
@@ -2303,7 +2303,7 @@ function Workspace() {
   setTab("risky");
   setCleanupHandled(true);
   setConfirming(null);
-  log(`Queued ${riskyRecipients.length} risky recipients in Standard Mode (Mailto) — protects Elite Gmail reputation`);
+  log(`Queued ${riskyRecipients.length} risky recipients in Standard Mode (Mailto) — protects your Gmail reputation`);
   toast.success("Switched to Standard Mode", {
     description: `Loaded ${riskyRecipients.length} risky address(es) for safe manual sending without risking connected Gmail accounts.`,
   });
@@ -2404,7 +2404,7 @@ function removeCategory(kind: "duplicate" | "risky") {
         log(msg, finished ? "campaignCompleted" : "campaignPaused");
         if (finished && quarantineVault.length > 0) {
           const vaultLen = quarantineVault.length;
-          toast.message(`Elite finished. ${vaultLen} lead(s) remain in Recipient Quarantine.`, {
+          toast.message(`D'M Engine finished. ${vaultLen} lead(s) remain in Recipient Quarantine.`, {
             action: {
               label: "Send via Standard",
               onClick: () => sendRiskyViaStandard(),
@@ -3522,7 +3522,7 @@ function removeCategory(kind: "duplicate" | "risky") {
             } else if (p === "settings-night-mode-light" || p === "night-mode") {
               setAssistOpen(false);
               if (canCustomize) { openFeatureStudio("nightMode"); }
-              else { setPanel("menu"); askUpgrade("Ambient Effects and interface customization require Elite Studio ProMaxx.", true); }
+              else { setPanel("menu"); askUpgrade("Ambient Effects and interface customization require D'Mailer ProMaxx.", true); }
             } else if (p === "settings-interface" || p === "appearance") {
               setAssistOpen(false); setStudioReturnToMenuView(rememberMenuView()); setStudioOpen(true); setPanel("none");
             } else if (p === "reset-workspace") {
@@ -3610,7 +3610,7 @@ function removeCategory(kind: "duplicate" | "risky") {
               window.setTimeout(() => document.querySelector("[data-ec-menu-scroll]")?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }), 0);
             } else if (p === "chat") {
               if (chatEligible) setChatOpen(true);
-              else askUpgrade("Private Chat is a Premium and Elite Studio ProMaxx feature.", true);
+              else askUpgrade("Private Chat is a Premium and D'Mailer ProMaxx feature.", true);
             } else if (p === "upgrade") {
               askUpgrade("Choose the plan that fits you.");
             } else if (p === "support-contact") {
@@ -3646,7 +3646,7 @@ function removeCategory(kind: "duplicate" | "risky") {
               setStudioOpen(true);
             } else if (p === "night-mode") {
               if (canCustomize) { openFeatureStudio("nightMode"); }
-              else askUpgrade("Ambient Effects and Appearance Studio require Elite Studio ProMaxx.", true);
+              else askUpgrade("Ambient Effects and Appearance Studio require D'Mailer ProMaxx.", true);
             } else if (p === "hotspot") {
               setTeamOpen(true);
             } else if (p === "quarantine") {
@@ -3656,7 +3656,7 @@ function removeCategory(kind: "duplicate" | "risky") {
               setPanel("menu");
             } else if (p === "gmail-profiles") {
               if (mode !== "elite") {
-                toast.info("Connected Gmail profiles are shown in Elite mode. Switch modes in the workspace to open that section.");
+                toast.info("Connected Gmail profiles are shown in D'M Engine mode. Switch modes in the workspace to open that section.");
               } else {
                 setPanel("none");
                 window.setTimeout(() => profilesRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
@@ -3666,7 +3666,7 @@ function removeCategory(kind: "duplicate" | "risky") {
               window.setTimeout(() => document.querySelector('[data-tour="pace"]')?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
             } else if (p === "chat-settings") {
               if (chatEligible) { setChatOpen(true); setChatSettingsOpen(true); }
-              else askUpgrade("Private Chat is a Premium and Elite Studio ProMaxx feature.", true);
+              else askUpgrade("Private Chat is a Premium and D'Mailer ProMaxx feature.", true);
             } else if (p === "templates") {
               // Focus the main workspace template editors
               setPanel("none");
@@ -3928,7 +3928,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                         sub="Colours, speed and edge coverage"
                         onClick={() => {
                           if (!canCustomize) {
-                            askUpgrade("Ambient Effects is an Elite Studio ProMaxx feature.", true);
+                            askUpgrade("Ambient Effects is a D'Mailer ProMaxx feature.", true);
                             return;
                           }
                           openFeatureStudio("nightMode");
@@ -3956,7 +3956,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                         }
                         onClick={() => {
                           if (!chatEligible) {
-                            askUpgrade("Private Chat is a Premium and Elite Studio ProMaxx feature.", true);
+                            askUpgrade("Private Chat is a Premium and D'Mailer ProMaxx feature.", true);
                             return;
                           }
                           setChatSettingsReturnToMenuView(rememberMenuView());
@@ -3994,7 +3994,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                       <MenuRow
                         icon={MessageSquareWarning}
                         label="Support & Appeals"
-                        sub="Send a complaint, question or appeal to the Elite team"
+                        sub="Send a complaint, question or appeal to D'Mailer support"
                         onClick={() => { setAppealsReturnToMenuView(rememberMenuView()); setAppealsOpen(true); setPanel("none"); }}
                       />
                       <MenuRow
@@ -4006,7 +4006,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                       <MenuRow
                         icon={PanelsTopLeft}
                         label="Appearance Studio"
-                        sub={canCustomize ? "Colours, type, shape and density" : "Elite Studio ProMaxx"}
+                        sub={canCustomize ? "Colours, type, shape and density" : "D'Mailer ProMaxx"}
                         onClick={() => {
                           setStudioReturnToMenuView(rememberMenuView());
                           setStudioOpen(true);
@@ -4019,7 +4019,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                           label="Subscription"
                           sub={
                             entitlements?.plan && entitlements.plan !== "free"
-                              ? (entitlements.plan === "promaxx" ? "Elite Studio ProMaxx active" : entitlements.plan.charAt(0).toUpperCase() + entitlements.plan.slice(1) + " active")
+                              ? (entitlements.plan === "promaxx" ? "D'Mailer ProMaxx active" : entitlements.plan.charAt(0).toUpperCase() + entitlements.plan.slice(1) + " active")
                               : entitlements?.trialActive
                                 ? "Free trial running"
                                 : "Free plan"
@@ -4497,7 +4497,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                     <div className="mx-auto w-full max-w-xl space-y-4 p-4">
                       {(() => {
                         const plan = entitlements?.plan ?? "free";
-                        const labels: Record<string, string> = { starter: "Starter", standard: "Standard", premium: "Premium", promaxx: "Elite Studio ProMaxx", company: "Company", free: entitlements?.trialActive ? "Free Trial" : "Free Plan" };
+                        const labels: Record<string, string> = { starter: "Starter", standard: "Standard", premium: "Premium", promaxx: "D'Mailer ProMaxx", company: "Company", free: entitlements?.trialActive ? "Free Trial" : "Free Plan" };
                         const end = entitlements?.planEndsAt ? new Date(entitlements.planEndsAt) : null;
                         const active = plan !== "free" && (!end || end.getTime() > Date.now());
                         const remainingDays = end ? Math.max(0, Math.ceil((end.getTime() - Date.now()) / 86400000)) : null;
@@ -5012,7 +5012,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                               limit={p.limit}
                               editable={canEditTarget}
                               onLocked={() =>
-                                askUpgrade("Custom daily targets up to 420 per profile are an Elite Studio ProMaxx feature.", true)
+                                askUpgrade("Custom daily targets up to 420 per profile are a D'Mailer ProMaxx feature.", true)
                               }
                               onSave={async (n) => {
                                 try {
@@ -5230,7 +5230,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                       onClick={() =>
                         locked
                           ? askUpgrade(
-                              "3s and 4s delays require Premium or Elite Studio ProMaxx.",
+                              "3s and 4s delays require Premium or D'Mailer ProMaxx.",
                             )
                           : setDelay(d)
                       }
@@ -5404,13 +5404,13 @@ function removeCategory(kind: "duplicate" | "risky") {
                   removeStatuses(["duplicate", "risky"]);
                   setCleanupHandled(true);
                   setConfirming(null);
-                  log("Saved unverified leads to Recipient Quarantine — sending safe contacts on Elite");
+                  log("Saved unverified leads to Recipient Quarantine — sending safe contacts with D'M Engine");
                   setEngine("sending"); try { if (uid) localStorage.setItem(campaignResumeKey(uid), "1"); localStorage.removeItem("ec-engine-resume"); } catch {} /* EC_RESUME_SENDING_ON_RETURN */;
                   setScout(true);
                 }}
                 className="w-full rounded-full border border-line bg-soft py-2 text-[12px] font-semibold text-ink hover:bg-neutral-100"
               >
-                Send Safe on Elite (Save to Vault)
+                Send Safe with D'M Engine (Save to Vault)
               </button>
               <button
                 type="button"
@@ -5449,7 +5449,7 @@ function removeCategory(kind: "duplicate" | "risky") {
 
             <div className="flex flex-col gap-3 overflow-y-auto p-5">
               <div className="rounded-2xl border border-brand/30 bg-brand-soft p-3 text-[12px] leading-relaxed text-ink">
-                <strong>Why are these here?</strong> The Elite Gmail Engine excludes these addresses to protect your Google account reputation from hard bounces. They are preserved here so your leads are never thrown away.
+                <strong>Why are these here?</strong> D'M Engine excludes these addresses to protect your Google account reputation from hard bounces. They are preserved here so your leads are never thrown away.
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -5503,7 +5503,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                     setVaultOpen(false);
                     log(`Loaded ${quarantineVault.length} quarantined leads into Standard Mode (Mailto)`);
                     toast.success("Loaded into Standard Mode", {
-                      description: "Send safely via your device's native mail app without touching the Elite API.",
+                      description: "Send safely via your device's native mail app without using D'M Engine.",
                     });
                   }}
                   className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-1.5 text-[12px] font-semibold text-white hover:opacity-90 disabled:opacity-40"
@@ -5796,7 +5796,7 @@ function removeCategory(kind: "duplicate" | "risky") {
           planEndsAt={entitlements.planEndsAt}
           planLabel={
             entitlements.plan === "promaxx"
-              ? "Elite Studio ProMaxx"
+              ? "D'Mailer ProMaxx"
               : entitlements.plan === "premium"
                 ? "Premium"
                 : entitlements.plan === "standard"
@@ -5846,7 +5846,7 @@ function removeCategory(kind: "duplicate" | "risky") {
       updateSettings(patch);
     }}
     canCustomize={canCustomize}
-    onUpgrade={() => askUpgrade("Ambient Effects and Appearance Studio require Elite Studio ProMaxx.", true)}
+    onUpgrade={() => askUpgrade("Ambient Effects and Appearance Studio require D'Mailer ProMaxx.", true)}
           smartFillHistory={smartFillHistory}
           setSmartFillHistory={setSmartFillHistory}
           campaignHistory={campaignHistory}
@@ -5869,7 +5869,7 @@ function removeCategory(kind: "duplicate" | "risky") {
           onClose={() => { const destination = studioReturnToMenuView; setStudioOpen(false); setStudioReturnToMenuView(null); restoreMenuView(destination); }}
           onUpgrade={() => {
             setStudioOpen(false);
-            askUpgrade("Appearance Studio is an Elite Studio ProMaxx feature.", true);
+            askUpgrade("Appearance Studio is a D'Mailer ProMaxx feature.", true);
           }}
         />
       )}
@@ -5887,7 +5887,7 @@ function removeCategory(kind: "duplicate" | "risky") {
               badge: chatEligible ? chatHub.totalUnread + chatHub.incoming : 0,
               onSelect: () => {
                 if (!chatEligible) {
-                  askUpgrade("Private Chat is a Premium and Elite Studio ProMaxx feature.", true);
+                  askUpgrade("Private Chat is a Premium and D'Mailer ProMaxx feature.", true);
                   return;
                 }
                 setChatOpen(true);
@@ -5968,7 +5968,7 @@ function removeCategory(kind: "duplicate" | "risky") {
             ...(companyAdminAccess
               ? [{
                   id: "admin",
-                  label: "Elite Admin",
+                  label: "D'Mailer Admin",
                   icon: <ShieldAlert className="size-5" />,
                   onSelect: () => setAdminOpen(true),
                 }]
@@ -5984,12 +5984,12 @@ function removeCategory(kind: "duplicate" | "risky") {
           onActiveChange={setActiveChat}
           onUpgrade={() => {
             setChatOpen(false);
-            askUpgrade("Private Chat is a Premium and Elite Studio ProMaxx feature.", true);
+            askUpgrade("Private Chat is a Premium and D'Mailer ProMaxx feature.", true);
           }}
           onOpenRex={() => {
             setChatOpen(false);
             if (rexEligible) setAssistOpen(true);
-            else askUpgrade("Rex AI is available during the 15-day Bloodline promotion and with Elite Studio ProMaxx.", true);
+            else askUpgrade("Rex AI is available during the 15-day Bloodline promotion and with D'Mailer ProMaxx.", true);
           }}
         />
       )}
