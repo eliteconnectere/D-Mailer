@@ -21,8 +21,8 @@ const TERMS_SUMMARY = [
     "Standard Mode builds personalised messages and hands them to the mail application already installed on your device. Nothing is delivered by us in this mode — your own mail app sends the message from your own address.",
   ],
   [
-    "3. Elite Engine",
-    "Elite Engine delivers messages from the Google accounts you authorise. You may connect multiple Gmail sending profiles (based on your plan, up to 75). Each connected address carries its own randomised daily allowance of between 360 and 420 messages.",
+    "3. D'M Engine",
+    "D'M Engine delivers messages from the Google accounts you authorise. You may connect multiple Gmail sending profiles (based on your plan, up to 75). Each connected address carries its own randomised daily allowance of between 360 and 420 messages.",
   ],
   [
     "4. Sending limits",
@@ -99,7 +99,7 @@ export function Onboarding({ onAccept }: { onAccept: () => void }) {
             </div>
             <div className="mt-2.5 rounded-2xl border border-brand/25 bg-brand-soft p-3.5">
               <p className="flex items-center gap-1.5 text-[14px] font-semibold text-brand">
-                <Zap className="size-4" /> Elite Engine
+                <Zap className="size-4" /> D'M Engine
               </p>
               <ul className="mt-1.5 space-y-1 text-[12.5px] leading-snug text-brand/90">
                 <li>Delivers in-app from the Gmail profiles you authorise</li>
@@ -124,7 +124,7 @@ export function Onboarding({ onAccept }: { onAccept: () => void }) {
                   [ListChecks, "Validate", "Clean the list into valid, invalid and risky."],
                   [Sparkles, "Personalize", "Names and companies drop into your templates."],
                   [ShieldCheck, "Generate", "Two rotating messages keep your copy varied."],
-                  [Rocket, "Deliver", "Choose Standard or Elite Engine and watch progress."],
+                  [Rocket, "Deliver", "Choose Standard or D'M Engine and watch progress."],
                 ] as [typeof Mail, string, string][]
               ).map(([Icon, title, text]) => (
                 <li key={title} className="flex gap-2.5 rounded-xl border border-line px-3 py-2.5">
