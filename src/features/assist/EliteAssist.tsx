@@ -154,7 +154,7 @@ export function EliteAssist({
 }) {
   const newChatStorageKey = `rex-new-chat:${uid}`;
   const selectedMode = String(account["mode"] ?? "elite");
-  const selectedModeLabel = selectedMode === "group" ? "Multi-Recipient" : selectedMode === "standard" ? "Standard Mode" : "Elite Engine";
+  const selectedModeLabel = selectedMode === "group" ? "Multi-Recipient" : selectedMode === "standard" ? "Standard Mode" : "D'M Engine";
   const [rexName, setRexName] = useState("Rex");
   useEffect(() => { let active = true; void getLocalRexConfig(uid).then(r => { if (active) setRexName(r.config.displayName); }).catch(() => {}); return () => { active = false; }; }, [uid]);
   const [msgs, setMsgs] = useState<AssistMsg[]>([]);
@@ -996,7 +996,7 @@ export function EliteAssist({
             note = ok ? "Campaign paused." : "Nothing to pause right now.";
           } else {
             ok = onExecuteCurrentCampaign ? await onExecuteCurrentCampaign() : false;
-            note = ok ? "Campaign resumed." : "Could not resume. Check Elite Engine.";
+            note = ok ? "Campaign resumed." : "Could not resume. Check D'M Engine.";
           }
           setLastSource("local");
           setSuggests([]);
@@ -1516,7 +1516,7 @@ export function EliteAssist({
             if (action === "pause") ok = Boolean(onPauseCurrentCampaign && onPauseCurrentCampaign());
             else if (action === "stop") ok = Boolean(onStopCurrentCampaign && onStopCurrentCampaign());
             else if (action === "resume" && onExecuteCurrentCampaign) ok = await onExecuteCurrentCampaign();
-            if (!ok) throw new Error(action === "pause" ? "Nothing is sending right now." : action === "stop" ? "Nothing is running right now." : "Could not resume. Check Elite Engine readiness.");
+            if (!ok) throw new Error(action === "pause" ? "Nothing is sending right now." : action === "stop" ? "Nothing is running right now." : "Could not resume. Check D'M Engine readiness.");
           }
           if (automaticActions.length === 0 && rawReply.includes("[[REX_VALIDATE_RECIPIENTS]]")) {
             if (!onValidateRecipients) throw new Error("Recipient validation is not connected to this workspace.");
@@ -1618,7 +1618,7 @@ export function EliteAssist({
           let importValidationSummary = "";
           if (pendingImport) {
             if (!onImportRecipients || !onImportRecipients(pendingImport.raw, pendingImport.fileName)) {
-              throw new Error("I couldn't transfer the staged recipient list into Elite Engine. Nothing was sent.");
+              throw new Error("I couldn't transfer the staged recipient list into D'M Engine. Nothing was sent.");
             }
             setPendingImport(null);
             await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -1719,7 +1719,7 @@ export function EliteAssist({
           if (onExecuteCurrentCampaign) {
             ok = await onExecuteCurrentCampaign();
           }
-          note = ok ? "Campaign resumed." : "Could not resume. Check Elite Engine readiness.";
+          note = ok ? "Campaign resumed." : "Could not resume. Check D'M Engine readiness.";
         }
         const reply = note;
         setLastSource("local");
@@ -1754,7 +1754,7 @@ export function EliteAssist({
         }
         if (pendingImport) {
           if (!onImportRecipients || !onImportRecipients(pendingImport.raw, pendingImport.fileName)) {
-            const failure = "I couldn't transfer the staged recipient list into Elite Engine. Nothing was sent.";
+            const failure = "I couldn't transfer the staged recipient list into D'M Engine. Nothing was sent.";
             setLastSource("local");
             setSuggests([]);
             setMsgs([...next, { role: "assistant", content: failure }]);
@@ -1861,8 +1861,8 @@ export function EliteAssist({
     } catch (e) {
       setLastSource("local");
       const errorReply = e instanceof Error
-        ? `${e.message}\n\nTry again, or email eliteconnectere@gmail.com.`
-        : "Something went wrong. Try again, or email eliteconnectere@gmail.com.";
+        ? `${e.message}\n\nTry again, or email support@d-mailer.vercel.app.`
+        : "Something went wrong. Try again, or email support@d-mailer.vercel.app.";
       setMsgs([...next, { role: "assistant", content: errorReply }]);
       await persistMessage("assistant", errorReply);
     } finally {
