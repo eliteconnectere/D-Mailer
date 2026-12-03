@@ -252,8 +252,7 @@ function Privacy() {
 
         <Section title="Gmail authorisation and account information">
           <p>
-            When a user connects a Gmail sending profile to D'M Engine, the user authorises Elite
-            Connectere through Google OAuth.
+            When a user connects a Gmail sending profile to D'M Engine, the user authorises D'Mailer through Google OAuth.
           </p>
           <p>
             The authorisation may provide the Gmail address and display name associated with the
@@ -519,8 +518,7 @@ function Privacy() {
             for independent use.
           </p>
           <p>
-            If you believe that personal information belonging to a child has been provided to Elite
-            Connectere in circumstances where it should not have been collected, you may contact us
+            If you believe that personal information belonging to a child has been provided to D'Mailer in circumstances where it should not have been collected, you may contact us
             so that the matter can be reviewed.
           </p>
         </Section>
