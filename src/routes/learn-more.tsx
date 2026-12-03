@@ -181,7 +181,7 @@ const IN_APP_FEATURES: GuideSection[] = [
     summary: "What people read, and how they can opt out with respect.",
     content: [
       "Templates A/B and {name} / {company} tokens help each line feel written for one person, not a blast.",
-      "Before D'M Engine sends, you confirm recipients opted in. Every Elite email includes a clear unsubscribe link.",
+      "Before D'M Engine sends, you confirm recipients opted in. Every D'M Engine email includes a clear unsubscribe link.",
     ],
   },
   {
