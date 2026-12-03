@@ -56,7 +56,7 @@ function Privacy() {
           </p>
           <p>
             The service provides two distinct sending methods. Standard Mode prepares email content
-            for use through the user's own device mail application, while Elite Engine allows
+            for use through the user's own device mail application, while D'M Engine allows
             users to connect their own Gmail accounts through Google OAuth and send campaign
             messages through the Gmail API.
           </p>
@@ -100,19 +100,19 @@ function Privacy() {
           </p>
         </Section>
 
-        <Section title="Elite Engine">
+        <Section title="D'M Engine">
           <p>
-            Elite Engine is a separate sending system that uses authorised Gmail sending profiles to
+            D'M Engine is a separate sending system that uses authorised Gmail sending profiles to
             deliver campaign messages through the Gmail API.
           </p>
           <p>
-            When Elite Engine is used, D'Mailer may process the recipient list, campaign
+            When D'M Engine is used, D'Mailer may process the recipient list, campaign
             templates, subject lines, message bodies, personalised messages, campaign status,
             sending history, queue information, and other information necessary to execute the
             campaign selected by the user.
           </p>
           <p>
-            Elite Engine requires an eligible connected Gmail sending profile before a campaign can
+            D'M Engine requires an eligible connected Gmail sending profile before a campaign can
             be sent.
           </p>
           <p>
@@ -120,7 +120,7 @@ function Privacy() {
             user's device mail application.
           </p>
           <p>
-            Elite Engine may also use its automated campaign-scanning and preparation functions as
+            D'M Engine may also use its automated campaign-scanning and preparation functions as
             part of campaign execution.
           </p>
         </Section>
@@ -252,7 +252,7 @@ function Privacy() {
 
         <Section title="Gmail authorisation and account information">
           <p>
-            When a user connects a Gmail sending profile to Elite Engine, the user authorises Elite
+            When a user connects a Gmail sending profile to D'M Engine, the user authorises Elite
             Connectere through Google OAuth.
           </p>
           <p>
@@ -264,7 +264,7 @@ function Privacy() {
             This access is used to operate the connected sending profile, identify the Gmail sending
             identity, and send campaign messages through the Gmail API as authorised by the user.
           </p>
-          <p>The number of connected Gmail sending profiles depends on your active plan or promotional privilege (up to 75 on Elite Studio ProMaxx). Your workspace shows the exact limit for your account.</p>
+          <p>The number of connected Gmail sending profiles depends on your active plan or promotional privilege (up to 75 on D'Mailer ProMaxx). Your workspace shows the exact limit for your account.</p>
           <p>Users can disconnect individual Gmail profiles whenever they choose.</p>
           <p>
             Connecting a Gmail profile does not transfer ownership of the Google or Gmail account to
@@ -365,7 +365,7 @@ function Privacy() {
 
         <Section title="Gmail messages and replies">
           <p>
-            Elite Engine uses the connected Gmail identity to send campaign messages through the
+            D'M Engine uses the connected Gmail identity to send campaign messages through the
             Gmail API.
           </p>
           <p>
@@ -383,15 +383,15 @@ function Privacy() {
           </p>
         </Section>
 
-        <Section title="Elite Engine sending state">
-          <p>Each Gmail identity used by Elite Engine has a server-side sending state.</p>
+        <Section title="D'M Engine sending state">
+          <p>Each Gmail identity used by D'M Engine has a server-side sending state.</p>
           <p>
             The applicable daily sending allowance for each identity is no more than 420 emails and
             is randomised between 360 and 420.
           </p>
           <p>
             When an identity reaches its applicable allowance, it may enter an Exhausted state and
-            remain unavailable for further Elite Engine sending until its applicable recovery period
+            remain unavailable for further D'M Engine sending until its applicable recovery period
             has ended.
           </p>
           <p>
@@ -399,7 +399,7 @@ function Privacy() {
             than only with the user's device or local installation.
           </p>
           <p>
-            This allows Elite Engine to maintain the correct sending status of a Gmail identity even
+            This allows D'M Engine to maintain the correct sending status of a Gmail identity even
             when the user changes devices or reinstalls the application.
           </p>
         </Section>
