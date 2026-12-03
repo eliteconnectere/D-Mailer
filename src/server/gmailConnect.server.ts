@@ -17,7 +17,7 @@ export type ConnectOutcome = {
 /**
  * Persist a Google-authorised sending profile for this workspace user.
  * The refresh token is stored encrypted server-side (see gmailProfiles.server),
- * so Elite Engine can send without an open browser session.
+ * so D'M Engine can send without an open browser session.
  */
 export async function storeConnection(
   userId: string,
@@ -44,7 +44,7 @@ export async function storeConnection(
       reason: gate.banned ? "banned" : "suspended",
       email,
       message: gate.banned
-        ? "This Gmail address is permanently blocked from Elite Engine due to repeated Google flags. Standard Mode remains available."
+        ? "This Gmail address is permanently blocked from D'M Engine due to repeated Google flags. Standard Mode remains available."
         : suspensionMessage(gate.remainingMs, gate.suspensionDays),
     };
   }
