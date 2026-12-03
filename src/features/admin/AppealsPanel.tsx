@@ -93,9 +93,7 @@ export function AppealsPanel({ onClose }: { onClose: () => void }) {
             <LifeBuoy className="size-4 text-brand" /> Need help beyond an appeal?
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground">You can contact D'Mailer support directly or open the full Support page for the inquiry form and available help information.</p>
-          <a href="mailto:eliteconnectere@gmail.com" className="flex items-center gap-2 break-all rounded-lg border border-line bg-card px-3 py-2.5 text-sm font-semibold text-brand">
-            <Mail className="size-4 shrink-0" /> eliteconnectere@gmail.com
-          </a>
+          <p className="rounded-lg border border-line bg-card px-3 py-2.5 text-sm text-muted-foreground">Use the Support page or in-app appeal form to contact our team.</p>
           <a href="/support" className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand underline underline-offset-2">
             Open Support page <ExternalLink className="size-3.5" />
           </a>
