@@ -16,8 +16,8 @@ type Tip = {
 
 /** Ordered walkthrough. Every target must match a real data-tour on the page. */
 export const ELITE_TIPS: Tip[] = [
-  { id: "open-engine", target: "engine", when: "both", title: "Open the campaign workspace", body: "Elite Engine sends through your connected, authorised Gmail profiles. Standard Mode opens prepared messages in your mail app for you to review and send. The complete step-by-step campaign guide is available in Learn More.", link: { href: "/learn-more#how-to-use", label: "Read the complete campaign guide" } },
-  { id: "group-mode", target: "engine", when: "group", title: "CC/BCC Group Sending", body: "Send one shared message to a group through one connected Gmail profile per message. BCC is private by default; each recipient still counts toward Gmail and your plan allowance. Group progress is shared with Elite Engine." },
+  { id: "open-engine", target: "engine", when: "both", title: "Open the campaign workspace", body: "D'M Engine sends through your connected, authorised Gmail profiles. Standard Mode opens prepared messages in your mail app for you to review and send. The complete step-by-step campaign guide is available in Learn More.", link: { href: "/learn-more#how-to-use", label: "Read the complete campaign guide" } },
+  { id: "group-mode", target: "engine", when: "group", title: "CC/BCC Group Sending", body: "Send one shared message to a group through one connected Gmail profile per message. BCC is private by default; each recipient still counts toward Gmail and your plan allowance. Group progress is shared with D'M Engine." },
   { id: "group-pace", target: "pace", when: "group", title: "Group message pacing", body: "The delay is between Gmail API group messages, not between people inside one BCC/CC group. A 3-second setting means the next group message waits at least 3 seconds." },
   { id: "group-start", target: "execute", when: "group", title: "Start a group campaign", body: "Execute Campaign sends the same subject and body to up to 500 recipients per Gmail API message. Larger lists are split into sequential groups and continue using the shared campaign ledger." },
   { id: "group-status", target: "progress", when: "group", title: "Track and resume", body: "Progress counts recipients, not API messages. Pause or resume without restarting recipients already confirmed sent. Any uncertain Gmail outcome is held for review instead of being resent automatically." },
@@ -36,7 +36,7 @@ export const ELITE_TIPS: Tip[] = [
   { id: "settings-hub", target: "settings-entry", when: "both", title: "Settings", body: "Settings holds notifications, sounds, protection, customization, and account tools. Opening Settings does not start this tip by itself." },
   { id: "radar-hub", target: "radar", when: "elite", title: "Elite Radar Hub", body: "Radar is campaign health: progress, quarantine vault, and snippets." },
   { id: "private-chat", target: "chat", when: "elite", title: "Private Chat", body: "Private Chat is for people on your workspace (eligible plans)." },
-  { id: "custom-studio", target: "studio", when: "elite", title: "Workspace Appearance & Ambient Effects", body: "Workspace Appearance and Ambient Effects change appearance only — not how Elite Engine sends." },
+  { id: "custom-studio", target: "studio", when: "elite", title: "Workspace Appearance & Ambient Effects", body: "Workspace Appearance and Ambient Effects change appearance only — not how D'M Engine sends." },
   { id: "notifications-bell", target: "bell", when: "both", title: "Notification center", body: "The bell is your in-app alert inbox. Preferences live under Settings → Notification and Sound Management." },
 ];
 
