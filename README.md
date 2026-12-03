@@ -1,71 +1,37 @@
 # D'Mailer
 
-**D'Mailer is an AI-powered outreach workspace. Rex is its AI Workspace Agent: designed to reason across the supported app, prepare work, use connected application tools, and request deliberate user approval before consequential operations are executed by the application's backend.**
+**D'Mailer is an independent AI-powered outreach workspace. Its authentication, database, storage, Google OAuth credentials and deployment configuration must belong to D'Mailer—not to the previous Elite Connectere application.**
 
-Live application: https://eliteconnectere.site
+Production application: https://d-mailer.vercel.app
 
-## What D'Mailer does
+## Independent infrastructure
 
-D'Mailer brings the campaign workflow into one workspace:
+D'Mailer uses a dedicated Supabase project. Do not restore hard-coded Supabase project URLs, publishable keys, secret keys, or credentials from any earlier application.
 
-- **Campaign preparation** — build recipient lists, create subject lines and message templates, and personalise messages for each recipient.
-- **Recipient validation** — identify duplicates, malformed addresses, and risky entries before campaign execution.
-- **Bulk campaign delivery** — use Standard Mode to prepare messages for the user's mail application, or Elite Engine to send through Gmail profiles the user has connected and authorised.
-- **Sending controls** — apply pacing, Gmail profile limits, recipient safeguards, and permanent duplicate-send protection.
+Configure the variables in `.env.example` in Vercel. The browser receives only `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Server-side functions use `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY`. The secret key must never use a `VITE_` prefix or enter client bundles.
 
-## Campaign execution model
+Google OAuth for connecting Gmail sending profiles uses `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` as server-only Vercel environment variables. The same OAuth client may also be configured under Supabase Authentication → Providers → Google if Google sign-in is enabled. These are separate integration settings: Supabase's Google provider does not replace the server-side Gmail OAuth configuration.
 
-Campaign delivery runs only through the user's active browser session and connected Gmail profiles. If the tab becomes inactive or the browser goes offline, the engine pauses and resumes from the last confirmed recipient when the user returns. There is no background campaign worker, Rex campaign monitor, or browser-to-worker handoff path.
-- **Campaign visibility** — follow campaign progress, review activity, and manage quarantined leads through the workspace tools.
-- **Workspace customisation** — use the available settings and Customization Studio to configure the workspace.
-- **Account and team controls** — manage connected Gmail profiles, subscriptions, eligible shared access, settings, and support.
+Rex's Gemini credential, if Gemini is the configured provider, is `GEMINI_API_KEY` and must remain server-side.
 
-## Rex AI — the AI Workspace Agent
+## What must be configured manually
 
-Rex is designed to be the natural-language operating layer for the supported D'Mailer workspace, not merely a fixed FAQ or campaign chatbot. The application can supply relevant data from the signed-in user's workspace, and Rex can reason, plan, explain, draft, recommend, and use real application tools where they are connected and authorized.
+1. Create a new Supabase project for D'Mailer.
+2. Copy its Project URL and publishable key into `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`.
+3. Create a Supabase secret API key and set `SUPABASE_SECRET_KEY` in Vercel. Keep it server-only.
+4. Apply every SQL migration in `supabase/migrations` to the new project before using the app.
+5. In Supabase Authentication → URL Configuration, set the Site URL to `https://d-mailer.vercel.app` and add the production and local callback/redirect URLs used by the app.
+6. In Google Cloud, enable Gmail API and configure the OAuth consent screen and OAuth client. Add the exact Gmail OAuth callback URL used by D'Mailer to Authorized redirect URIs. Do not register the previous application's domain.
+7. Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to Vercel. Add `GEMINI_API_KEY` only if Gemini is the selected Rex provider.
+8. Redeploy Vercel production after setting all required environment variables.
 
-Current code includes conversation, navigation, workspace guidance, campaign-related assessment/approval paths, and conversation memory. The broader agent scope is being connected feature by feature. Do not assume every operation listed below is already callable from chat; availability depends on the actual tools wired into the current build.
-
-Rex is intended to help users:
-
-- understand how D'Mailer and its campaign tools work;
-- review campaign drafts, subject lines, templates, and message content;
-- interpret recipient validation, campaign progress, and relevant workspace activity;
-- spot possible weaknesses, risks, or unclear wording;
-- suggest improvements to campaign content and outreach approach;
-- draft or rewrite messages, announcements, prompts, and other text;
-- explain practical next steps and guide users to relevant workspace areas.
-
-Rex can adapt its response to the conversation — for example, being concise, professional, friendly, or playful when appropriate. AI recommendations can be wrong or incomplete, so users should review them.
-
-### How Rex actions and approvals work
-
-Rex's target operating model is: understand the request → inspect owner-authorised workspace context → plan → prepare → execute routine in-app work directly through application code → verify and report. Only outbound email campaign sends (including scheduled sends) and Private Chat message sends require an explicit approval.
-
-Before an outbound send, Rex must show the exact recipient scope and content and provide a one-use in-chat approval control. The backend—not the AI model—must verify authentication, ownership, permissions, applicable limits, and approval state before sending. Changed send details require fresh approval. Routine owner-scoped reads, navigation, imports, exports, memory, settings and other supported workspace actions do not require an approval receipt. The model must never claim an action succeeded without a verified application result.
-
-Rex must preserve application security, Gmail quotas, duplicate-send protection, plan entitlements, and other enforced controls. Those are execution safeguards, not restrictions on ordinary reasoning. Rex does not gain general access to Gmail inbox contents, Google contacts, or another user's private workspace. Conversation and relevant workspace context may be processed through Google's Gemini API. See the [Privacy Policy](https://eliteconnectere.site/privacy) for details.
-
-**Implementation status:** conversation, navigation, workspace guidance, campaign-related workflows, and conversation memory exist in the codebase. Whole-workspace tool execution across every feature is a progressive implementation objective; each capability must be connected and verified before it is described as available in production.
-
-## Privacy, terms, and help
-
-- [Learn more](https://eliteconnectere.site/learn-more)
-- [Privacy Policy](https://eliteconnectere.site/privacy)
-- [Terms of Service](https://eliteconnectere.site/terms)
-- [Support](https://eliteconnectere.site/support)
+Never paste secret keys into source files, GitHub commits, browser environment variables, or chat messages.
 
 ## Development
 
-This repository contains the D'Mailer application. The production app is deployed on Vercel from the `main` branch.
-
-Requirements: Node.js and npm.
-
 ```sh
-git clone https://github.com/eliteconnectere/D-Mailer.git
-cd D-Mailer
 npm install
 npm run dev
+npm run typecheck
+npm run build
 ```
-
-Before changing campaign execution, billing, Gmail OAuth, data persistence, or account access, inspect the related server functions and entitlement checks. Preserve existing safety controls and verify the production deployment before describing a change as live.
