@@ -46,7 +46,7 @@ const TERMS_SUMMARY = [
   ],
   [
     "9. Contact",
-    "For anything concerning D'Mailer itself — questions, issues, complaints or disputes — contact eliteconnectere@gmail.com or +234 906 412 9297. D'Mailer was created by The Bloodline💯; creator-specific inquiries may go to thebloodline.black@gmail.com.",
+    "For questions, issues, complaints or disputes about D'Mailer, use the in-app Support page. D'Mailer was created by The Bloodline💯; creator-specific inquiries may go to thebloodline.black@gmail.com.",
   ],
 ] as const;
 
@@ -72,8 +72,7 @@ export function Onboarding({ onAccept }: { onAccept: () => void }) {
               </div>
             </div>
             <h1 className="mt-4 text-[24px] font-bold tracking-tight">
-              <span className="text-ink">Elite </span>
-              <span className="text-brand">Connectere</span>
+              <span className="text-ink">D'Mailer</span>
             </h1>
             <p className="mt-1 text-[13px] font-medium uppercase tracking-[0.18em] text-ink-soft">
               AI-Powered Campaign Workspace · Meet Rex
