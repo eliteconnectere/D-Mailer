@@ -62,8 +62,8 @@ This repository contains the D'Mailer application. The production app is deploye
 Requirements: Node.js and npm.
 
 ```sh
-git clone https://github.com/eliteconnectere/campaign-current-keeper.git
-cd campaign-current-keeper
+git clone https://github.com/eliteconnectere/D-Mailer.git
+cd D-Mailer
 npm install
 npm run dev
 ```
