@@ -64,7 +64,7 @@ const STEPS = [
   { icon: BadgeCheck, t: "Validate", d: "Every address is checked and sorted into Valid, Duplicate and Risky — you decide what to remove." },
   { icon: PenLine, t: "Personalise", d: "Write one template with {name} and {company}; each recipient gets their own version." },
   { icon: Layers, t: "Generate", d: "D'Mailer builds a ready-to-send message for every valid recipient." },
-  { icon: Rocket, t: "Deliver", d: "Send through your own mail app (Standard) or through your connected Gmail accounts (Elite Engine) at the delay you choose." },
+  { icon: Rocket, t: "Deliver", d: "Send through your own mail app (Standard) or through your connected Gmail accounts (D'M Engine) at the delay you choose." },
 ];
 
 /** If already signed in, open workspace — homepage is only for logged-out / after logout. */
@@ -140,7 +140,7 @@ function Landing() {
             approval before the application executes it.
           </p>
           <p className="mt-2 text-[14px] leading-relaxed text-ink-soft">
-            Elite Engine supports multi-account bulk delivery through Gmail profiles you connect with
+            D'M Engine supports multi-account bulk delivery through Gmail profiles you connect with
             Google sign-in. Eligible higher plans support up to 75 profiles. The engine manages available
             sender profiles and their applicable daily limits, helping a campaign continue through another
             available connected profile when the current one reaches its limit.
@@ -187,7 +187,7 @@ function Landing() {
               </p>
             </div>
             <div className="card-shell border-brand/40 p-4">
-              <h3 className="text-[15px] font-bold text-brand">Elite Engine</h3>
+              <h3 className="text-[15px] font-bold text-brand">D'M Engine</h3>
               <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">
                 Executes bulk campaigns through Gmail accounts you connect with Google sign-in. It sends
                 the messages you prepare, manages connected sender profiles and applicable daily limits,
