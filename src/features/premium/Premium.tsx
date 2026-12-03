@@ -133,7 +133,7 @@ export function PriceCard({
 }
 
 const BENEFITS: [typeof BadgeCheck, string][] = [
-  [Unlock, "Unlock premium Elite Engine access"],
+  [Unlock, "Unlock premium D'M Engine access"],
   [Timer, "Unlock 3-second and 4-second sending delays"],
   [BadgeCheck, "Unlock additional Gmail profile access"],
   [Ban, "No Ads — a completely ad-free workspace"],
@@ -286,7 +286,7 @@ export function EliteUnlocked({ onClose }: { onClose: () => void }) {
         </span>
         <p className="mt-2 text-[18px] font-bold text-ink">PLAN UNLOCKED</p>
         <p className="text-[12px] text-ink-soft">
-          Your subscription is active. Enjoy Elite Engine, profiles, and premium tools.
+          Your subscription is active. Enjoy D'M Engine, profiles, and premium tools.
         </p>
       </div>
     </div>
