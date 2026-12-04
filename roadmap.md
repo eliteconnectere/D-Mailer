@@ -21,15 +21,15 @@
 - [x] Gmail panel: connected account, Reconnect when expired, Test send
 - [ ] Google review mode ON — restore (set flag false) only when user says "Google has approved the app."
 - [ ] Friend chat: 2-hour allowance with 10%/hour recharge, blocking, conversation delete
-- [x] Elite Assist support assistant (crown → Chat / Elite Assist / Settings)
-- [x] Contextual Elite Engine guide replaces forced first-login tour
+- [x] D'M Assist support assistant (crown → Chat / D'M Assist / Settings)
+- [x] Contextual D'M Engine guide replaces forced first-login tour
 - [x] Pre-campaign 3–5s warning + /learn-more page
 - [x] Delay measured between send starts (1s ≈ 1s)
-- [x] Share image + canonical on eliteconnectere.site
+- [x] Share image + canonical on D'Mailer website
 - [ ] Restore removed features — waiting on user to name which ones
 - [x] Single-send lock: each recipient sent once; Reset keeps sent recipients locked
 - [x] Gmail status (Connected / Access expired) + one-click Reconnect
-- [x] Elite Assist "Do you want me to show you exactly?" → guided step
+- [x] D'M Assist "Do you want me to show you exactly?" → guided step
 - [x] Step-by-step guide rebuilt (skips finished steps, scrolls to spot)
 - [x] Oct 2026 fresh start: Gmail profiles, attempts, send log erased; local data cleared once
-- [ ] Elite Assist on Vercel — needs an AI key set in Vercel by the user
+- [ ] D'M Assist on Vercel — needs an AI key set in Vercel by the user
