@@ -2463,16 +2463,16 @@ function removeCategory(kind: "duplicate" | "risky") {
         });
       } catch (error) {
         const errorObject = error && typeof error === "object" ? error as Record<string, unknown> : null;
-        const nestedCause = errorObject?.cause && typeof errorObject.cause === "object"
+        const nestedCause = errorObject?.["cause"] && typeof errorObject.cause === "object"
           ? errorObject.cause as Record<string, unknown>
           : null;
-        const errorName = error instanceof Error ? error.name : String(errorObject?.name ?? "");
+        const errorName = error instanceof Error ? error.name : String(errorObject?.["name"] ?? "");
         const errorMessage = error instanceof Error
           ? error.message
-          : String(errorObject?.message ?? errorObject?.errorMessage ?? nestedCause?.message ?? "");
-        const errorCode = String(errorObject?.code ?? nestedCause?.code ?? "");
-        const errorStatus = String(errorObject?.status ?? errorObject?.statusCode ?? "");
-        const errorStatusText = String(errorObject?.statusText ?? "");
+          : String(errorObject?.["message"] ?? errorObject?.["errorMessage"] ?? nestedCause?.["message"] ?? "");
+        const errorCode = String(errorObject?.["code"] ?? nestedCause?.["code"] ?? "");
+        const errorStatus = String(errorObject?.["status"] ?? errorObject?.["statusCode"] ?? "");
+        const errorStatusText = String(errorObject?.["statusText"] ?? "");
         const diagnostic = [errorName, errorCode, errorStatus && `HTTP ${errorStatus}`, errorStatusText, errorMessage]
           .filter(Boolean).join(" — ");
         console.error("[D'M Engine] Gmail send request failed before a confirmed result:", {
