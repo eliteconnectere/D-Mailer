@@ -832,7 +832,15 @@ function Workspace() {
     } catch { /* ignore invalid local tracker data */ }
 
     const markWorkspaceActive = () => {
-      try { localStorage.setItem(activityKey, String(Date.now())); } catch {}
+      const now = Date.now();
+      try {
+        const lastActive = Number(localStorage.getItem(activityKey) || 0);
+        if (lastActive && now - lastActive >= 24 * 60 * 60 * 1000) {
+          setWorkerCounts(emptyWorkerCounts);
+          localStorage.setItem(countsKey, JSON.stringify(emptyWorkerCounts));
+        }
+        localStorage.setItem(activityKey, String(now));
+      } catch { /* keep activity tracking best-effort */ }
     };
     const activityEvents: Array<keyof WindowEventMap> = ["pointerdown", "keydown", "scroll", "focus"];
     activityEvents.forEach((eventName) => window.addEventListener(eventName, markWorkspaceActive, { passive: true }));
