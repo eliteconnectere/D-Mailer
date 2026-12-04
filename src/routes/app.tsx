@@ -825,7 +825,9 @@ function Workspace() {
         setWorkerCounts(emptyWorkerCounts);
         localStorage.setItem(countsKey, JSON.stringify(emptyWorkerCounts));
       } else if (saved) {
-        setWorkerCounts((current) => current ?? JSON.parse(saved));
+        setWorkerCounts(JSON.parse(saved));
+      } else {
+        setWorkerCounts(emptyWorkerCounts);
       }
     } catch { /* ignore invalid local tracker data */ }
 
