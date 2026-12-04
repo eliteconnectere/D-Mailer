@@ -3288,9 +3288,20 @@ function removeCategory(kind: "duplicate" | "risky") {
 
   // Background Worker status (server-verified paid-plan entitlement + toggle).
   const refreshWorkerStatus = useCallback(async () => {
-    try { setWorkerStatus(await getBackgroundWorkerStatus({ data: { limit: 40 } })); }
-    catch { /* keep last known status; browser delivery remains available */ }
-  }, []);
+    try {
+      const status = await getBackgroundWorkerStatus({ data: { limit: 40 } });
+      setWorkerStatus(status);
+      // Recover the campaign from the cloud ledger; localStorage is only a convenience,
+      // never the authority for whether a worker campaign exists.
+      const active = status.activeCampaign;
+      if (active) {
+        persistentWorkspaceCampaignIdRef.current = active.id;
+        setWorkerDriven(true);
+        workerDrivenRef.current = true;
+        if (uid) { try { localStorage.setItem(workerCampaignKey(uid), active.id); } catch {} }
+      }
+    } catch { /* keep last known status; browser delivery remains available */ }
+  }, [uid]);
   useEffect(() => {
     if (!signedIn || !uid) return;
     void refreshWorkerStatus();
@@ -3326,8 +3337,30 @@ function removeCategory(kind: "duplicate" | "risky") {
     }
     setWorkerBusy(true);
     try {
+      // If a browser campaign is already executing, freeze its local sender before
+      // asking the server to take ownership. This prevents the browser and worker
+      // from sending concurrently during the handoff.
+      const handoffCampaignId = next && engineRef.current === "sending"
+        ? persistentWorkspaceCampaignIdRef.current : null;
+      if (handoffCampaignId) {
+        setWorkerDriven(true);
+        workerDrivenRef.current = true;
+      }
       const result = await setBackgroundWorkerEnabled({ data: { enabled: next } });
-      toast.success(next ? "Background Worker is on." : result.paused ? `Background Worker is off. ${result.paused} running campaign(s) paused safely.` : "Background Worker is off.");
+      if (next && handoffCampaignId) {
+        try {
+          await startWorkspaceCampaign({ data: { campaignId: handoffCampaignId } });
+          if (uid) { try { localStorage.setItem(workerCampaignKey(uid), handoffCampaignId); } catch {} }
+          toast.success("Campaign handed over. The cloud worker is now sending.");
+        } catch (handoffError) {
+          setWorkerDriven(false);
+          workerDrivenRef.current = false;
+          toast.error(handoffError instanceof Error ? handoffError.message : "The running campaign could not be handed to the Background Worker.");
+          throw handoffError;
+        }
+      } else {
+        toast.success(next ? "Background Worker is on. New campaigns will run in the cloud." : result.paused ? `Background Worker is off. ${result.paused} running campaign(s) paused safely.` : "Background Worker is off.");
+      }
       await refreshWorkerStatus();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not update the Background Worker.");
@@ -4745,6 +4778,32 @@ function removeCategory(kind: "duplicate" | "risky") {
                             {workerStatus?.runningCampaigns ?? 0}
                           </div>
                         </div>
+                        {workerStatus?.activeCampaign && (
+                          <div className="mt-3 rounded-2xl border border-brand/25 bg-background p-3">
+                            <div className="flex items-center gap-2">
+                              <FeatureAvatar label="Campaign execution" size={34} />
+                              <div className="min-w-0 flex-1">
+                                <span className="block text-[12px] font-bold text-ink">Campaign execution</span>
+                                <span className="block truncate text-[10px] text-ink-soft">{workerStatus.activeCampaign.subject || "Active email campaign"}</span>
+                              </div>
+                              <span className="rounded-full bg-brand/10 px-2 py-1 text-[10px] font-bold capitalize text-brand">{workerStatus.activeCampaign.status}</span>
+                            </div>
+                            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                              <div className="rounded-lg bg-soft/60 p-2"><strong className="block text-[15px] text-ink">{workerStatus.activeCampaign.sentCount}</strong><span className="text-[9px] text-ink-soft">Sent</span></div>
+                              <div className="rounded-lg bg-soft/60 p-2"><strong className="block text-[15px] text-ink">{Math.max(0, workerStatus.activeCampaign.recipientCount-workerStatus.activeCampaign.sentCount)}</strong><span className="text-[9px] text-ink-soft">Remaining</span></div>
+                              <div className="rounded-lg bg-soft/60 p-2"><strong className="block text-[15px] text-ink">{workerStatus.activeCampaign.delaySeconds}s</strong><span className="text-[9px] text-ink-soft">Send interval</span></div>
+                            </div>
+                            <p className="mt-2 text-[10px] text-ink-soft">This campaign is tracked from the cloud. Its sending interval is controlled by the campaign settings, not this screen's refresh timer.</p>
+                            <div className="mt-3 grid grid-cols-2 gap-2">
+                              {workerStatus.activeCampaign.status === "running" ? (
+                                <button type="button" onClick={() => pauseCampaign()} className="min-h-10 rounded-lg border border-line px-3 text-[11px] font-semibold text-ink">Pause campaign</button>
+                              ) : (
+                                <button type="button" onClick={() => resumePausedCampaign("manual")} className="min-h-10 rounded-lg bg-brand px-3 text-[11px] font-semibold text-white">Resume campaign</button>
+                              )}
+                              <button type="button" onClick={() => stopCampaign()} className="min-h-10 rounded-lg border border-red-300 px-3 text-[11px] font-semibold text-red-600">Stop campaign</button>
+                            </div>
+                          </div>
+                        )}
                         {workerCounts && (
                           <div className="mt-3 rounded-xl bg-background/70 p-2.5 text-[11px] text-ink-soft">
                             <span className="block font-semibold text-ink">Email delivery tracker · current campaign</span>
