@@ -3652,7 +3652,7 @@ function removeCategory(kind: "duplicate" | "risky") {
   }, [engine]);
 
   function pauseCampaign(): boolean {
-    if (engine !== "sending") return false;
+    if (engine !== "sending" && !(workerDrivenRef.current && persistentWorkspaceCampaignIdRef.current)) return false;
     if (workerDrivenRef.current && persistentWorkspaceCampaignIdRef.current) {
       // Stops new worker claims/sends immediately; the worker re-checks status before every send.
       void pauseWorkspaceCampaign({ data: { campaignId: persistentWorkspaceCampaignIdRef.current } })
@@ -3683,7 +3683,7 @@ function removeCategory(kind: "duplicate" | "risky") {
   }, [eraseRequest?.expires_at, eraseNow, engine, uid, log, finishCampaignRun]);
 
   function stopCampaign(): boolean {
-    if (engine !== "sending" && engine !== "paused") return false;
+    if (engine !== "sending" && engine !== "paused" && !(workerDrivenRef.current && persistentWorkspaceCampaignIdRef.current)) return false;
     if (workerDrivenRef.current && persistentWorkspaceCampaignIdRef.current) {
       void cancelWorkspaceCampaign({ data: { campaignId: persistentWorkspaceCampaignIdRef.current } })
         .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Could not cancel the campaign on the server."));
