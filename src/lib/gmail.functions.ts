@@ -1181,7 +1181,7 @@ export const sendGmailMessage = createServerFn({ method: "POST" })
 
     } catch (error) {
       const e = error && typeof error === "object" ? error as Record<string, unknown> : null;
-      const cause = e?.["cause"] && typeof e.cause === "object" ? e.cause as Record<string, unknown> : null;
+      const cause = e?.["cause"] && typeof e["cause"] === "object" ? e["cause"] as Record<string, unknown> : null;
       const message = error instanceof Error ? error.message : String(e?.["message"] ?? cause?.["message"] ?? "");
       const code = String(e?.["code"] ?? cause?.["code"] ?? "");
       const details = String(e?.["details"] ?? cause?.["details"] ?? "");
