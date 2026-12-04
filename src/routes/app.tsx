@@ -840,11 +840,19 @@ function Workspace() {
   const rexSearchResourcesRequestedRef = useRef(false);
   const [rexResumeConversationId, setRexResumeConversationId] = useState<string | null>(null);
   const [rexReturnAvailable, setRexReturnAvailable] = useState(false);
-  /** Every limit or locked feature opens an upgrade path — never a dead button. */
+  const isCompany = userEmail?.trim().toLowerCase() === "eliteconnectere@gmail.com";
+  const companyAdminAccess = Boolean(entitlements?.company || entitlements?.companyAdmin || isCompany);
+
+  /**
+   * Company owners and invited Company Admins inherit the complete ProMaxx
+   * feature set. Feature-level upgrade prompts must never lock them out.
+   * Owner-only administration actions remain separately protected below.
+   */
   const askUpgrade = useCallback((reason: string, plan3Only = false) => {
+    if (companyAdminAccess) return;
     setPremiumOnly(plan3Only ? ["premium", "promaxx"] : undefined);
     setPremiumReason(reason);
-  }, []);
+  }, [companyAdminAccess]);
   useEffect(() => {
     if (sessionStorage.getItem("ec_celebrate") === "1") {
       sessionStorage.removeItem("ec_celebrate");
@@ -874,8 +882,6 @@ function Workspace() {
       setCheckoutBusy(null);
     }
   }
-  const isCompany = userEmail?.trim().toLowerCase() === "eliteconnectere@gmail.com";
-  const companyAdminAccess = Boolean(entitlements?.company || entitlements?.companyAdmin);
   useEffect(() => {
     if (signedIn && !companyAdminAccess) setAdminOpen(false);
   }, [signedIn, companyAdminAccess]);
