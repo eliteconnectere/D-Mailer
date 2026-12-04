@@ -1,9 +1,19 @@
 # Roadmap
-## Current request
+
+## Cloud campaign execution — priority
+- [ ] Implement the always-on Railway campaign worker in the dedicated D'Mailer Cloud Engine project.
+- [ ] Move D'M Engine and Multi-Recipient delivery out of the browser send loop.
+- [ ] Persist recipient-specific message content and delivery settings in `workspace_campaign_recipients` / `workspace_campaigns` before start.
+- [ ] Make start, pause, resume, and cancel durable Supabase state transitions.
+- [ ] Keep `workspace_campaigns` and `workspace_campaign_recipients` as the only campaign execution ledger; never use legacy `campaigns` or `campaign_recipients`.
+- [ ] Add atomic claims, claim-token guarded settlement, uncertain-delivery reconciliation, bounded retry/backoff, graceful shutdown, and restart recovery.
+- [ ] Verify single-recipient D'M Engine and CC/BCC group sending, Gmail identity capacity, D'Mailer account allowance, and duplicate protection.
+- [ ] Verify browser closure/device disconnection does not stop delivery; browser reconnect displays the actual shared Supabase progress.
+- [ ] Run typecheck, tests, lint, production build, Railway deployment checks, and a real end-to-end send before declaring cloud execution live.
+
+## Existing product work
 - [ ] Rename Auto-Scout to Auto Resume and separate it from campaign execution.
 - [ ] Simplify the Online/Offline cards without changing their counts or account drill-down.
-- [ ] Remove only confirmed obsolete runtime markers, then verify, commit, and publish if available.
-
 - [ ] Activate preserved dual-mode CRM, mandatory consent, notices, guidelines link; verify and publish.
 - [x] Phase 1a/3: plans, send log, 24HR, alerts, Paystack, confetti
 - [x] Customization Studio, PWA/offline, Plan 3 target edit
