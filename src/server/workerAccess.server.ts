@@ -3,10 +3,10 @@ import type { Entitlements } from "@/server/billing.server";
 
 export type WorkerAccess = { ent: Entitlements; allowed: boolean; enabled: boolean };
 
-/** Throws unless the owner is ProMaxx/Company. Never trusts a client flag. */
+/** Throws unless the owner has an eligible paid-plan or Company entitlement. Never trusts a client flag. */
 export function assertBackgroundWorkerAllowed(ent: Pick<Entitlements, "backgroundWorker">) {
   if (ent.backgroundWorker !== true) {
-    throw new Error("Background Worker is a ProMaxx feature. Upgrade to ProMaxx to send while the app is closed.");
+    throw new Error("Background Worker is included with every paid plan. Choose a paid plan to send while the app is closed.");
   }
 }
 
