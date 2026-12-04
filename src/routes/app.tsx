@@ -806,7 +806,7 @@ function Workspace() {
     };
   }, []);
   const [entitlements, setEntitlements] = useState<Entitlements | null>(null);
-  // Railway Background Worker (ProMaxx). Entitlement and toggle are server-verified.
+  // Railway Background Worker (all paid plans). Entitlement and toggle are server-verified.
   const [workerStatus, setWorkerStatus] = useState<BackgroundWorkerStatus | null>(null);
   const [workerBusy, setWorkerBusy] = useState(false);
   const [workerCounts, setWorkerCounts] = useState<{ total: number; sent: number; pending: number; sending: number; uncertain: number; status: string; lastError: string | null } | null>(null);
@@ -1091,7 +1091,7 @@ function Workspace() {
 
   const settingsSearchItems: Array<[string, string, typeof menuView, string]> = [
     ["Duplicate-send protection", "Permanent duplicate protection and Gmail rotation", "campaignProtection", "duplicate duplicate protection permanent protection gmail rotation plan 3"],
-    ["Background Worker", "Keep campaigns sending while the app is closed (ProMaxx)", "backgroundWorker", "background worker railway server closed app offline promaxx keep sending"],
+    ["Background Worker", "Keep campaigns sending while the app is closed (all paid plans)", "backgroundWorker", "background worker railway server closed app offline promaxx keep sending"],
     ["Sending sounds", "Feature Controls / Notifications & Sounds", "notifications", "sound sounds sending send air swish notification audio ringtone"],
     ["Saved recipient lists", "Saved email sets", "history", "history smart fill saved sets email"],
     ["Feature Controls", "Smart Fill, tracker, planner and sending modes", "tools", "tools visibility tracker planner sending modes"],
@@ -3286,7 +3286,7 @@ function removeCategory(kind: "duplicate" | "risky") {
     };
   }, [autoResumePending, autoResumePreferenceReady, autoResumeEnabled, eraseStatusChecked, eraseRequest?.expires_at, ready, signedIn, uid, mode, canSendElite, offline, resumePausedCampaign]);
 
-  // Background Worker status (server-verified ProMaxx entitlement + toggle).
+  // Background Worker status (server-verified paid-plan entitlement + toggle).
   const refreshWorkerStatus = useCallback(async () => {
     try { setWorkerStatus(await getBackgroundWorkerStatus({ data: { limit: 40 } })); }
     catch { /* keep last known status; browser delivery remains available */ }
@@ -3319,7 +3319,7 @@ function removeCategory(kind: "duplicate" | "risky") {
   async function toggleBackgroundWorker(next: boolean) {
     if (workerBusy) return;
     if (next && !entitlements?.backgroundWorker) {
-      toast.info("Background Worker is a ProMaxx feature.");
+      toast.info("Background Worker is included with every paid plan.");
       setSubscriptionReturnTo("settings");
       setMenuView("subscription");
       return;
@@ -3551,7 +3551,7 @@ function removeCategory(kind: "duplicate" | "risky") {
           setSentRecipientEmails((prev) => [...new Set([...prev, ...serverSent])]);
         }
         if (useWorker && sharedCampaign.campaignId) {
-          // Hand delivery to the Railway worker (server re-verifies ProMaxx + toggle).
+          // Hand delivery to the Railway worker (server re-verifies paid-plan access + toggle).
           await startWorkspaceCampaign({ data: { campaignId: sharedCampaign.campaignId } });
           setWorkerDriven(true);
           workerDrivenRef.current = true;
@@ -4218,7 +4218,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                         icon={Server}
                         label="Background Worker"
                         sub="Keep campaigns sending while the app is closed"
-                        badge={!entitlements?.backgroundWorker ? "ProMaxx" : workerStatus?.enabled ? "Active" : "Off"}
+                        badge={!entitlements?.backgroundWorker ? "Paid plan" : workerStatus?.enabled ? "Active" : "Off"}
                         onClick={() => setMenuView("backgroundWorker")}
                       />
                       <MenuRow
@@ -4711,7 +4711,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                           </span>
                           <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                             !entitlements?.backgroundWorker ? "border border-brand/40 text-brand" : workerStatus?.enabled ? "bg-emerald-600 text-white" : "bg-soft text-ink-soft"
-                          }`}>{!entitlements?.backgroundWorker ? "ProMaxx" : workerStatus?.enabled ? "Active" : "Off"}</span>
+                          }`}>{!entitlements?.backgroundWorker ? "Paid plan" : workerStatus?.enabled ? "Active" : "Off"}</span>
                         </div>
                         <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
                           Send your campaigns and get on with your day. Once your campaign has been started with the Background Worker, you are free to leave D'Mailer, close your browser, go offline, or even switch off your phone. Your campaign keeps sending while you focus on other things — no need to stay online or keep your device running. Come back whenever you like to see how many emails have been sent and what is still pending, or pause, continue, or stop the campaign. Your work keeps moving even when you step away.
@@ -4732,7 +4732,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                             onClick={() => { setSubscriptionReturnTo("settings"); setMenuView("subscription"); }}
                             className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-3 text-[13px] font-semibold text-white"
                           >
-                            <Lock className="size-3.5" /> Upgrade to ProMaxx to unlock
+                            <Lock className="size-3.5" /> Choose a paid plan to unlock
                           </button>
                         )}
                         <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-ink-soft">
@@ -4753,6 +4753,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                             {workerCounts.lastError && <span className="mt-1 block text-brand">{workerCounts.lastError}</span>}
                           </div>
                         )}
+                        <p className="mt-2 text-[10.5px] leading-relaxed text-ink-soft">The delivery tracker is saved on this device/browser and clears after 24 hours without activity. Your campaign, recipient and billing records remain stored online.</p>
                       </div>
                       <div className="mx-auto max-w-2xl">
                         <div className="flex items-center justify-between px-1 pb-1.5">
