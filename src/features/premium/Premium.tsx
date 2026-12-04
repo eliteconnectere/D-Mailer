@@ -13,25 +13,25 @@ export const PRICES: Record<
     title: "Starter",
     normal: 1200,
     promo: 1000,
-    perks: "10 Gmail profiles · 18,000 sends",
+    perks: "10 Gmail profiles · 15,000 sends · Background Worker",
   },
   standard: {
     title: "Standard",
     normal: 2400,
     promo: 2000,
-    perks: "25 Gmail profiles · 45,000 sends",
+    perks: "20 Gmail profiles · 45,000 sends · Background Worker",
   },
   premium: {
     title: "Premium",
     normal: 3600,
     promo: 3000,
-    perks: "60 Gmail profiles · 200,000 sends",
+    perks: "35 Gmail profiles · 100,000 sends · Background Worker",
   },
   promaxx: {
     title: "D'Mailer ProMaxx",
     normal: 5000,
     promo: 4500,
-    perks: "50 Gmail profiles · 300,000 sends · Night Mode · Studios · Sounds",
+    perks: "50 Gmail profiles · 180,000 sends · Background Worker · Night Mode · Studios · Sounds",
   },
 };
 
