@@ -203,7 +203,7 @@ class Worker {
             this.nextRunAt.set(campaign.id, Date.now() + 30_000);
             await this.recoverable(campaign.user_id, campaign.id, "A temporary worker error occurred. The worker will retry safely; no recipient was sent twice.");
           })
-          .finally(() => { this.inFlight.delete(campaign.id); });
+          .finally(() => { this.inFlight.delete(campaign.id); this.scheduleLoop(this.nextPollDelay()); });
         this.inFlight.set(campaign.id, run);
       }
     } catch (err) {
@@ -267,6 +267,14 @@ class Worker {
       return;
     }
 
+    // Match the browser engine's wall-clock cadence: the next send is due
+    // delaySeconds after THIS Gmail request starts, not after its response and
+    // all subsequent database bookkeeping have completed.
+    const deliveryStartedAt = Date.now();
+    const initialDelay = Math.max(1, Math.min(3600, Number(campaign.delay_seconds) || 5));
+    this.nextRunAt.set(campaign.id, deliveryStartedAt + initialDelay * 1000);
+    this.scheduleLoop(this.nextPollDelay());
+
     let outcome: DeliveryOutcome;
     if (isGroup) {
       outcome = await deliverGroup(this.deps, gate.owner, campaign, claimed);
@@ -304,16 +312,35 @@ class Worker {
     const liveDelay = Math.max(1, Math.min(3600, Number(latestPace?.delay_seconds) || 5));
     this.lastDelaySeconds.set(campaign.id, liveDelay);
     const delayMs = liveDelay * 1000;
-    // Skipped duplicates do not consume a Gmail send, so continue promptly.
-    this.nextRunAt.set(campaign.id, Date.now() + (outcome.kind === "skipped" ? 250 : delayMs));
+    // Same rule as the browser: start-to-start wall-clock interval. Gmail API
+    // latency counts toward the selected delay instead of being added to it.
+    this.nextRunAt.set(campaign.id, deliveryStartedAt + delayMs);
+    this.scheduleLoop(this.nextPollDelay());
+  }
+
+  private nextPollDelay() {
+    const now = Date.now();
+    const dueAt = [...this.nextRunAt.values()].reduce((earliest, value) => Math.min(earliest, value), Infinity);
+    if (!Number.isFinite(dueAt)) return POLL_MS;
+    const untilDue = dueAt - now;
+    // If a delivery is still in flight after its next-start deadline, briefly
+    // recheck until it settles; the in-flight guard prevents overlapping sends.
+    if (this.inFlight.size > 0 && untilDue <= 0) return 100;
+    return Math.max(25, Math.min(POLL_MS, untilDue));
+  }
+
+  private scheduleLoop(waitMs: number) {
+    if (this.stopping) return;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(async () => {
+      this.timer = null;
+      await this.tick();
+      this.scheduleLoop(this.nextPollDelay());
+    }, Math.max(25, waitMs));
   }
 
   start() {
-    const loop = async () => {
-      await this.tick();
-      if (!this.stopping) this.timer = setTimeout(loop, POLL_MS);
-    };
-    void loop();
+    this.scheduleLoop(0);
   }
 
   async stop(signal: string) {
