@@ -143,7 +143,7 @@ const IN_APP_FEATURES: GuideSection[] = [
     summary: "How fast messages leave, and which Gmail they leave from.",
     content: [
       "Delay is the pause between D'M Engine sends. Free accounts start at a safer minimum; paid plans unlock slightly faster options. Very short 1s / 2s bursts stay closed with D'M Engine because that pattern looks like a bot to Google.",
-      "You can connect more than one Gmail. Active / standby profiles let you choose which account is sending. When a profile is exhausted or needs reconnect, the app can move to another connected profile — still under the same Elite rules.",
+      "You can connect more than one Gmail. Active / standby profiles let you choose which account is sending. When a profile is exhausted or needs reconnect, the app can move to another connected profile — still under the same D'M Engine sending rules.",
     ],
   },
   {
