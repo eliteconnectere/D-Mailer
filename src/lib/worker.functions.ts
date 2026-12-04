@@ -16,11 +16,12 @@ export type BackgroundWorkerStatus = {
   /** Owner toggle; always false when not allowed. */
   enabled: boolean;
   plan: string;
-  /** Last time the Railway worker recorded any event for this owner. */
+  /** Live heartbeat written to one settings row; not an append-only activity log. */
   lastSeenAt: string | null;
+  liveStatus: string;
+  liveMessage: string | null;
   runningCampaigns: number;
   activeCampaign: { id: string; status: string; subject: string | null; recipientCount: number; sentCount: number; delaySeconds: number; updatedAt: string | null } | null;
-  events: BackgroundWorkerEvent[];
 };
 
 function flatMetadata(value: unknown): Record<string, string | number | boolean | null> {
@@ -46,39 +47,32 @@ export const getBackgroundWorkerStatus = createServerFn({ method: "POST" })
     const { loadWorkerAccess } = await import("@/server/workerAccess.server");
     const db = supabaseAdmin as any;
     const access = await loadWorkerAccess(context.userId, emailOf(context));
-    const [{ data: events, error: eventsError }, { count, error: runningError }, { data: activeRows, error: activeError }] = await Promise.all([
-      db.from("workspace_worker_events").select("id,campaign_id,event_type,message,metadata,created_at")
-        .eq("user_id", context.userId).order("created_at", { ascending: false }).limit(data.limit),
+    const [{ data: settings, error: settingsError }, { count, error: runningError }, { data: activeRows, error: activeError }] = await Promise.all([
+      db.from("workspace_worker_settings").select("last_seen_at,live_status,live_message")
+        .eq("user_id", context.userId).maybeSingle(),
       db.from("workspace_campaigns").select("id", { count: "exact", head: true })
         .eq("user_id", context.userId).eq("status", "running").not("started_at", "is", null),
       db.from("workspace_campaigns").select("id,status,subject,recipient_count,sent_count,delay_seconds,updated_at")
         .eq("user_id", context.userId).in("status", ["running", "paused"]).not("started_at", "is", null)
         .order("updated_at", { ascending: false }).limit(1),
     ]);
-    if (eventsError) throw eventsError;
+    if (settingsError) throw settingsError;
     if (runningError) throw runningError;
     if (activeError) throw activeError;
     const active = activeRows?.[0] ?? null;
-    const list: BackgroundWorkerEvent[] = (events ?? []).map((row: any) => ({
-      id: String(row.id),
-      campaignId: row.campaign_id ?? null,
-      eventType: String(row.event_type),
-      message: String(row.message ?? ""),
-      metadata: flatMetadata(row.metadata),
-      createdAt: String(row.created_at),
-    }));
     return {
       allowed: access.allowed,
       enabled: access.enabled,
       plan: access.ent.plan,
-      lastSeenAt: list.find((e) => e.eventType !== "worker_enabled" && e.eventType !== "worker_disabled")?.createdAt ?? null,
+      lastSeenAt: settings?.last_seen_at ?? null,
+      liveStatus: String(settings?.live_status ?? (access.enabled ? "starting" : "disabled")),
+      liveMessage: settings?.live_message ?? null,
       runningCampaigns: count ?? 0,
       activeCampaign: active ? {
         id: String(active.id), status: String(active.status), subject: active.subject ?? null,
         recipientCount: Number(active.recipient_count ?? 0), sentCount: Number(active.sent_count ?? 0),
         delaySeconds: Math.max(1, Number(active.delay_seconds ?? 5)), updatedAt: active.updated_at ?? null,
       } : null,
-      events: list,
     };
   });
 
@@ -96,7 +90,12 @@ export const setBackgroundWorkerEnabled = createServerFn({ method: "POST" })
     if (data.enabled) assertBackgroundWorkerAllowed(access.ent);
     const now = new Date().toISOString();
     const { error } = await db.from("workspace_worker_settings")
-      .upsert({ user_id: context.userId, enabled: data.enabled, updated_at: now }, { onConflict: "user_id" });
+      .upsert({
+        user_id: context.userId, enabled: data.enabled, updated_at: now,
+        live_status: data.enabled ? "starting" : "disabled",
+        live_message: data.enabled ? "Background Worker is starting and waiting for a campaign." : "Background Worker is turned off.",
+        last_seen_at: now,
+      }, { onConflict: "user_id" });
     if (error) throw error;
     let paused = 0;
     if (!data.enabled) {
