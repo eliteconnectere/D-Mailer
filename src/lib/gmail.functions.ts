@@ -791,8 +791,8 @@ export const sendGmailMessage = createServerFn({ method: "POST" })
       if (!claimed) {
         const { data: state } = await (supabaseAdmin as any).from("workspace_campaign_recipients")
           .select("status").eq("campaign_id", data.workspaceCampaignId).eq("normalized_email", recipientEmail).maybeSingle();
-        return { ok: false, reason: state?.status === "sent" ? "already_sent" : "error",
-          message: state?.status === "sent" ? "This recipient is already confirmed in the shared campaign and was skipped." : "This recipient is not currently claimable in the shared campaign. No email was sent.", profiles: [] };
+        return { ok: false, reason: state?.["status"] === "sent" ? "already_sent" : "error",
+          message: state?.["status"] === "sent" ? "This recipient is already confirmed in the shared campaign and was skipped." : "This recipient is not currently claimable in the shared campaign. No email was sent.", profiles: [] };
       }
       workspaceClaim = { id: claimed.id, claim_token: claimed.claim_token };
     }
@@ -1181,14 +1181,14 @@ export const sendGmailMessage = createServerFn({ method: "POST" })
 
     } catch (error) {
       const e = error && typeof error === "object" ? error as Record<string, unknown> : null;
-      const cause = e?.cause && typeof e.cause === "object" ? e.cause as Record<string, unknown> : null;
-      const message = error instanceof Error ? error.message : String(e?.message ?? cause?.message ?? "");
-      const code = String(e?.code ?? cause?.code ?? "");
-      const details = String(e?.details ?? cause?.details ?? "");
-      const hint = String(e?.hint ?? cause?.hint ?? "");
+      const cause = e?.["cause"] && typeof e.cause === "object" ? e.cause as Record<string, unknown> : null;
+      const message = error instanceof Error ? error.message : String(e?.["message"] ?? cause?.["message"] ?? "");
+      const code = String(e?.["code"] ?? cause?.["code"] ?? "");
+      const details = String(e?.["details"] ?? cause?.["details"] ?? "");
+      const hint = String(e?.["hint"] ?? cause?.["hint"] ?? "");
       console.error("[D'M Engine] sendGmailMessage handler failed", {
         stage: failureStage,
-        name: error instanceof Error ? error.name : String(e?.name ?? ""),
+        name: error instanceof Error ? error.name : String(e?.["name"] ?? ""),
         code, message, details, hint,
       });
       throw new Error(`D'M Engine send failed during ${failureStage}${code ? ` [${code}]` : ""}: ${message || details || "The server could not complete the send request."}`);
