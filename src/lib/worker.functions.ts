@@ -19,6 +19,7 @@ export type BackgroundWorkerStatus = {
   /** Last time the Railway worker recorded any event for this owner. */
   lastSeenAt: string | null;
   runningCampaigns: number;
+  activeCampaign: { id: string; status: string; subject: string | null; recipientCount: number; sentCount: number; delaySeconds: number; updatedAt: string | null } | null;
   events: BackgroundWorkerEvent[];
 };
 
@@ -45,14 +46,19 @@ export const getBackgroundWorkerStatus = createServerFn({ method: "POST" })
     const { loadWorkerAccess } = await import("@/server/workerAccess.server");
     const db = supabaseAdmin as any;
     const access = await loadWorkerAccess(context.userId, emailOf(context));
-    const [{ data: events, error: eventsError }, { count, error: runningError }] = await Promise.all([
+    const [{ data: events, error: eventsError }, { count, error: runningError }, { data: activeRows, error: activeError }] = await Promise.all([
       db.from("workspace_worker_events").select("id,campaign_id,event_type,message,metadata,created_at")
         .eq("user_id", context.userId).order("created_at", { ascending: false }).limit(data.limit),
       db.from("workspace_campaigns").select("id", { count: "exact", head: true })
         .eq("user_id", context.userId).eq("status", "running").not("started_at", "is", null),
+      db.from("workspace_campaigns").select("id,status,subject,recipient_count,sent_count,delay_seconds,updated_at")
+        .eq("user_id", context.userId).in("status", ["running", "paused"]).not("started_at", "is", null)
+        .order("updated_at", { ascending: false }).limit(1),
     ]);
     if (eventsError) throw eventsError;
     if (runningError) throw runningError;
+    if (activeError) throw activeError;
+    const active = activeRows?.[0] ?? null;
     const list: BackgroundWorkerEvent[] = (events ?? []).map((row: any) => ({
       id: String(row.id),
       campaignId: row.campaign_id ?? null,
@@ -67,6 +73,11 @@ export const getBackgroundWorkerStatus = createServerFn({ method: "POST" })
       plan: access.ent.plan,
       lastSeenAt: list.find((e) => e.eventType !== "worker_enabled" && e.eventType !== "worker_disabled")?.createdAt ?? null,
       runningCampaigns: count ?? 0,
+      activeCampaign: active ? {
+        id: String(active.id), status: String(active.status), subject: active.subject ?? null,
+        recipientCount: Number(active.recipient_count ?? 0), sentCount: Number(active.sent_count ?? 0),
+        delaySeconds: Math.max(1, Number(active.delay_seconds ?? 5)), updatedAt: active.updated_at ?? null,
+      } : null,
       events: list,
     };
   });
