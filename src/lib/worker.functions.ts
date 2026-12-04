@@ -1,15 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-export type BackgroundWorkerEvent = {
-  id: string;
-  campaignId: string | null;
-  eventType: string;
-  message: string;
-  metadata: Record<string, string | number | boolean | null>;
-  createdAt: string;
-};
-
 export type BackgroundWorkerStatus = {
   /** Paid-plan / Company entitlement, resolved on the server. */
   allowed: boolean;
@@ -24,24 +15,13 @@ export type BackgroundWorkerStatus = {
   activeCampaign: { id: string; status: string; subject: string | null; recipientCount: number; sentCount: number; delaySeconds: number; updatedAt: string | null } | null;
 };
 
-function flatMetadata(value: unknown): Record<string, string | number | boolean | null> {
-  const out: Record<string, string | number | boolean | null> = {};
-  if (!value || typeof value !== "object") return out;
-  for (const [key, v] of Object.entries(value as Record<string, unknown>)) {
-    if (v === null || typeof v === "string" || typeof v === "number" || typeof v === "boolean") out[key] = v;
-  }
-  return out;
-}
-
 function emailOf(context: { claims?: unknown }) {
   return (context.claims as { email?: string } | undefined)?.email;
 }
 
 export const getBackgroundWorkerStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { limit?: number } | undefined) => ({
-    limit: Math.max(1, Math.min(100, Math.floor(Number(input?.limit ?? 40)) || 40)),
-  }))
+  .inputValidator(() => ({}))
   .handler(async ({ data, context }): Promise<BackgroundWorkerStatus> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { loadWorkerAccess } = await import("@/server/workerAccess.server");
@@ -107,13 +87,14 @@ export const setBackgroundWorkerEnabled = createServerFn({ method: "POST" })
       if (pauseError) throw pauseError;
       paused = (rows ?? []).length;
     }
-    await db.from("workspace_worker_events").insert({
-      user_id: context.userId,
-      event_type: data.enabled ? "worker_enabled" : "worker_disabled",
-      message: data.enabled
-        ? "Background Worker turned on. Campaigns you start will keep sending when the app is closed."
-        : paused ? `Background Worker turned off. ${paused} running campaign${paused === 1 ? " was" : "s were"} paused safely.` : "Background Worker turned off.",
-      metadata: { paused },
-    });
+    const liveMessage = data.enabled
+      ? "Background Worker is online and waiting for a campaign."
+      : paused ? `Background Worker is off. ${paused} running campaign${paused === 1 ? " was" : "s were"} paused safely.` : "Background Worker is turned off.";
+    await db.from("workspace_worker_settings").update({
+      live_status: data.enabled ? "online" : "disabled",
+      live_message: liveMessage,
+      last_seen_at: now,
+      updated_at: now,
+    }).eq("user_id", context.userId);
     return { ok: true as const, enabled: data.enabled, paused };
   });
