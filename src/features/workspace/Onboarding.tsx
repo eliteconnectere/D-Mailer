@@ -103,7 +103,7 @@ export function Onboarding({ onAccept }: { onAccept: () => void }) {
               <ul className="mt-1.5 space-y-1 text-[12.5px] leading-snug text-brand/90">
                 <li>Delivers in-app from the Gmail profiles you authorise</li>
                 <li>Queues campaigns and personalises every message</li>
-                <li>Multiple Gmail sending profiles (based on your plan, up to 75) with automatic rotation</li>
+                <li>Multiple Gmail sending profiles (based on your plan, up to 50) with automatic rotation</li>
                 <li>Each profile keeps its own daily allowance</li>
               </ul>
             </div>
