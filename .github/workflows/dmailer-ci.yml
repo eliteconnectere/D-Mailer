@@ -26,5 +26,10 @@ jobs:
         run: bun run typecheck
       - name: Worker and application safety tests
         run: bunx vitest run
+        env:
+          # Unit tests import the browser client but mock all Supabase access.
+          # Use inert placeholders here; never bake these into the app build.
+          VITE_SUPABASE_URL: http://127.0.0.1:54321
+          VITE_SUPABASE_PUBLISHABLE_KEY: test-publishable-key
       - name: Build application
         run: bun run build
