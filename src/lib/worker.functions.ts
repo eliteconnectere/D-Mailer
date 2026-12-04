@@ -22,7 +22,7 @@ function emailOf(context: { claims?: unknown }) {
 export const getBackgroundWorkerStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(() => ({}))
-  .handler(async ({ data, context }): Promise<BackgroundWorkerStatus> => {
+  .handler(async ({ context }): Promise<BackgroundWorkerStatus> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { loadWorkerAccess } = await import("@/server/workerAccess.server");
     const db = supabaseAdmin as any;
