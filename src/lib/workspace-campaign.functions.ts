@@ -258,6 +258,34 @@ export const createOrResumeWorkspaceCampaign = createServerFn({ method: "POST" }
     };
   });
 
+/** Update the existing campaign's pace while it is already running in Railway. */
+export const updateWorkspaceCampaignDelay = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { campaignId: string; delaySeconds: number }) => {
+    if (!input?.campaignId) throw new Error("Campaign ID is required.");
+    const delaySeconds = Math.floor(Number(input.delaySeconds));
+    if (!Number.isFinite(delaySeconds) || delaySeconds < 1 || delaySeconds > 3600) {
+      throw new Error("The sending interval must be between 1 and 3600 seconds.");
+    }
+    return { campaignId: input.campaignId, delaySeconds };
+  })
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const campaign = await ownedCampaign(db, context.userId, data.campaignId);
+    if (!["ready", "running", "paused"].includes(campaign.status)) {
+      throw new Error("The sending interval can only be changed on an active campaign.");
+    }
+    const { data: updated, error } = await db.from("workspace_campaigns")
+      .update({ delay_seconds: data.delaySeconds, updated_at: new Date().toISOString() })
+      .eq("id", campaign.id).eq("user_id", context.userId)
+      .in("status", ["ready", "running", "paused"])
+      .select("id,delay_seconds,status").maybeSingle();
+    if (error) throw error;
+    if (!updated) throw new Error("The campaign changed state before its interval could be updated.");
+    return { ok: true as const, campaignId: updated.id, delaySeconds: Number(updated.delay_seconds), status: updated.status };
+  });
+
 export const getWorkspaceCampaignState = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { campaignId: string }) => {
