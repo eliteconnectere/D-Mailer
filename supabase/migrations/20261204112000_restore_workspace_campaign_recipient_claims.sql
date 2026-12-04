@@ -47,7 +47,7 @@ SET search_path = public
 AS $$
   WITH requested AS (
     SELECT DISTINCT lower(btrim(email)) AS email
-    FROM unnest(coalesce(p_recipient_emails, ARRAY[]::text[])) AS email
+    FROM unnest(coalesce(p_recipient_emails, ARRAY[]::text[])) AS requested_emails(email)
     WHERE nullif(btrim(email), '') IS NOT NULL
   ),
   candidates AS (
