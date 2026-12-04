@@ -132,7 +132,7 @@ class Worker {
     }
   }
 
-  /** ProMaxx entitlement + owner toggle, re-verified server-side every minute. */
+  /** Paid-plan entitlement + owner toggle, re-verified server-side every minute. */
   private async gate(userId: string): Promise<OwnerGate> {
     const cached = this.ownerGate.get(userId);
     if (cached && Date.now() - cached.checkedAt < OWNER_CACHE_MS) return cached;
