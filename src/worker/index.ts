@@ -296,7 +296,14 @@ class Worker {
       await this.event(campaign.user_id, campaign.id, "recoverable_error", "Gmail did not confirm a delivery. Affected recipients are held for review and will not be resent automatically.", { uncertain: outcome.count });
     }
     if (counts?.status && counts.status !== "running") return; // noticeStopped records the final event
-    const delayMs = Math.max(1, Math.min(3600, Number(campaign.delay_seconds) || 5)) * 1000;
+    // Read pacing again after delivery: the browser may have changed the
+    // interval while this send was in flight. The next wait uses the latest
+    // persisted campaign value, not the stale row captured at tick start.
+    const { data: latestPace } = await db.from("workspace_campaigns")
+      .select("delay_seconds,status").eq("id", campaign.id).maybeSingle();
+    const liveDelay = Math.max(1, Math.min(3600, Number(latestPace?.delay_seconds) || 5));
+    this.lastDelaySeconds.set(campaign.id, liveDelay);
+    const delayMs = liveDelay * 1000;
     // Skipped duplicates do not consume a Gmail send, so continue promptly.
     this.nextRunAt.set(campaign.id, Date.now() + (outcome.kind === "skipped" ? 250 : delayMs));
   }
