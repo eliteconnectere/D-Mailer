@@ -4004,11 +4004,19 @@ function removeCategory(kind: "duplicate" | "risky") {
               onClick={() => setPanel("none")}
               className="fixed inset-0 z-10 cursor-default bg-ink/5"
             />
-            <div className={`pointer-events-none fixed z-20 mx-auto ${menuView === "accountDetails" || menuView === "subscription" ? "inset-0 z-50 max-w-none px-0" : "inset-x-0 top-[54px] max-w-xl px-4"}`}>
-              <div data-ec-menu-scroll="true" className={`pointer-events-auto overflow-y-auto overscroll-contain bg-white ${menuView === "accountDetails" || menuView === "subscription" ? "h-[100dvh] w-full max-h-[100dvh] rounded-none border-0 shadow-none" : "ml-auto max-h-[calc(100dvh-70px)] w-[74%] origin-top-right animate-scale-in rounded-2xl border border-line shadow-[0_18px_44px_-26px_oklch(0.31_0.128_268/28%)]"}`}>
+            <div className="pointer-events-none fixed inset-0 z-50 mx-auto max-w-none px-0">
+              <div data-ec-menu-scroll="true" className="pointer-events-auto h-[100dvh] max-h-[100dvh] w-full overflow-y-auto overscroll-contain bg-white animate-fade-in">
                                 {menuView === "root" && (
                   <div className="animate-fade-in">
-                    <p className="label-caps px-3.5 py-2.5">Workspace menu</p>
+                    <div className="flex min-h-14 items-center justify-between border-b border-line px-4 py-3">
+                      <div>
+                        <p className="text-[15px] font-bold text-ink">D'Mailer Home</p>
+                        <p className="text-[11px] text-ink-soft">Workspace, tools and account navigation</p>
+                      </div>
+                      <button type="button" aria-label="Close menu" onClick={() => setPanel("none")} className="grid size-10 place-items-center rounded-full border border-line text-ink active:bg-soft">
+                        <X className="size-4" />
+                      </button>
+                    </div>
                     <div className="divide-y divide-line border-t border-line">
                       {settings.sendingMode === "both" && (
                         <MenuToggle
@@ -4660,7 +4668,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                           }`}>{!entitlements?.backgroundWorker ? "ProMaxx" : workerStatus?.enabled ? "Active" : "Off"}</span>
                         </div>
                         <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
-                          Turn it on whenever you want the server worker ready. It does not start a campaign by itself: press Execute in D'M Engine or Multi-Recipient while online to hand the campaign over. After handoff, the server starts processing it straight away and keeps sending at your chosen delay even if you close the app, go offline, or turn off your phone. Pause, Resume and Cancel continue to control that same campaign from your workspace.
+                          The Background Worker is D'Mailer's cloud-based campaign delivery service. Turn it on to make the server ready, then, while you are connected, press Execute in D'M Engine or Multi-Recipient to hand over the campaign. That handoff transfers delivery to the server: it begins processing the queued recipients and continues using your selected sending delay without depending on this browser, this tab, or your phone staying on. After a successful handoff, you can close D'Mailer, leave the app, disconnect your phone from the internet, or switch your phone off; the cloud worker keeps working on the server. You do not need to keep the app open or remain online. Return to D'Mailer whenever you want to check the same campaign's live delivery counts or pause, resume, or cancel it. Simply switching the Worker on does not send anything; a campaign only starts after you press Execute and complete the handoff while online.
                         </p>
                         {entitlements?.backgroundWorker ? (
                           <button
