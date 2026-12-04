@@ -1340,7 +1340,7 @@ function Workspace() {
   }
 
   // Restore a saved single-mode preference on reload. "Both" keeps the user's
-  // last active mode; a locked Elite preference is safely returned to Standard.
+  // last active mode; a locked D'M Engine preference is safely returned to Standard.
   useEffect(() => {
     if ((mode === "elite" || mode === "group") && entitlements && !entitlements.premium && !entitlements.trialActive && !entitlements.communityPromo) {
       setMode("standard");
@@ -3239,7 +3239,7 @@ function removeCategory(kind: "duplicate" | "risky") {
     }
 
     
-    // Elite content safety — block clear phishing / bank-fraud copy before Engine sends
+    // D'M Engine content safety — block clear phishing / bank-fraud copy before Engine sends
     {
       const subj = (tplA?.subject || tplB?.subject || "").toString();
       const body = (tplA?.body || tplB?.body || "").toString();
@@ -6753,15 +6753,6 @@ onExecuteCurrentCampaign={async () => {
             aria-label="D'Mailer on YouTube"
           >
             <Youtube className="size-3.5 text-brand" /> YouTube
-          </a>
-          <a
-            href="https://www.instagram.com/eliteconnectere"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1"
-            aria-label="D'Mailer on Instagram"
-          >
-            <Instagram className="size-3.5 text-brand" /> Instagram
           </a>
           <a
             href="https://www.facebook.com/D'Mailer"
