@@ -1,4 +1,5 @@
 import type { Session } from "@supabase/supabase-js";
+import { SUPABASE_URL } from "@/integrations/supabase/client";
 
 /**
  * Resolve the active account for workspace display.
@@ -30,7 +31,9 @@ export async function getWorkspaceDisplaySession(): Promise<Session | null> {
 function readStoredSession(): Session | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem("sb-rxpvttdhayzrpzcgpxyw-auth-token");
+    const projectRef = new URL(SUPABASE_URL).hostname.split(".")[0];
+    if (!projectRef) return null;
+    const raw = window.localStorage.getItem(`sb-${projectRef}-auth-token`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     const candidate = (parsed["currentSession"] && typeof parsed["currentSession"] === "object"
