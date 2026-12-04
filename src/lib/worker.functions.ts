@@ -11,7 +11,7 @@ export type BackgroundWorkerEvent = {
 };
 
 export type BackgroundWorkerStatus = {
-  /** ProMaxx / Company entitlement, resolved on the server. */
+  /** Paid-plan / Company entitlement, resolved on the server. */
   allowed: boolean;
   /** Owner toggle; always false when not allowed. */
   enabled: boolean;
