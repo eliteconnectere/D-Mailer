@@ -10,9 +10,9 @@ export const Route = createFileRoute("/rex")({
           "Agent Rex is D'Mailer's AI workspace agent: what it can do, what it cannot do, and how approvals work.",
       },
       { property: "og:title", content: "Agent Rex — D'Mailer" },
-      { property: "og:url", content: "https://eliteconnectere.site/rex" },
+      { property: "og:url", content: "https://d-mailer.vercel.app/rex" },
     ],
-    links: [{ rel: "canonical", href: "https://eliteconnectere.site/rex" }],
+    links: [{ rel: "canonical", href: "https://d-mailer.vercel.app/rex" }],
   }),
   component: RexAgentPage,
 });
@@ -54,7 +54,7 @@ function RexAgentPage() {
             readiness and operate registered workspace features. The engine sends the campaign; Rex helps you direct and
             manage the work.
           </p>
-          <p className="mt-2 text-[12px] text-ink-soft">Last updated: 9 November 2026 · eliteconnectere.site/rex</p>
+          <p className="mt-2 text-[12px] text-ink-soft">Last updated: 9 November 2026 · d-mailer.vercel.app/rex</p>
         </div>
 
         <section className="space-y-3 rounded-2xl border border-line bg-card p-4">
@@ -84,7 +84,7 @@ function RexAgentPage() {
             <li>You remain responsible for content you authorize Rex to send.</li>
             <li>Approvals apply to the message they appear on. Asking something else without tapping Approve expires that control.</li>
             <li>Do not share passwords, payment cards, or secrets in chat with any AI agent.</li>
-            <li>Google may still limit or flag Gmail accounts based on sending behaviour; Elite’s pacing rules exist to reduce that risk, not eliminate it.</li>
+            <li>Google may still limit or flag Gmail accounts based on sending behaviour; D'M Engine pacing rules exist to reduce that risk, not eliminate it.</li>
           </ul>
         </section>
 
