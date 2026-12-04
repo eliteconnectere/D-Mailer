@@ -1,31 +1,131 @@
 # D'Mailer
 
-**D'Mailer is an independent AI-powered outreach workspace. Its authentication, database, storage, Google OAuth credentials and deployment configuration must belong to D'Mailer—not to the previous previous application application.**
+**D'Mailer is an AI-powered cloud email outreach and campaign workspace.** It combines campaign preparation, recipient management, connected Gmail accounts, delivery controls, and Rex — the in-app AI assistant — in one workspace.
 
 Production application: https://d-mailer.vercel.app
 
-## Independent infrastructure
+## Product vision
 
-D'Mailer uses a dedicated Supabase project. Do not restore hard-coded Supabase project URLs, publishable keys, secret keys, or credentials from any earlier application.
+D'Mailer is designed so campaign execution does not depend on a user's phone, laptop, browser tab, or personal internet connection. A user prepares and controls work through the browser; the cloud execution service carries out approved campaigns independently.
 
-Configure the variables in `.env.example` in Vercel. The browser receives only `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Server-side functions use `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY`. The secret key must never use a `VITE_` prefix or enter client bundles.
+The browser is the control centre. Supabase is the authoritative application record. Railway runs the background campaign engine. These are three parts of one D'Mailer system, not three separate campaign systems.
 
-Google OAuth for connecting Gmail sending profiles uses `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` as server-only Vercel environment variables. The same OAuth client may also be configured under Supabase Authentication → Providers → Google if Google sign-in is enabled. These are separate integration settings: Supabase's Google provider does not replace the server-side Gmail OAuth configuration.
+## Cloud architecture
 
-Rex's Gemini credential, if Gemini is the configured provider, is `GEMINI_API_KEY` and must remain server-side.
+### 1. Browser — control centre
 
-## What must be configured manually
+The browser is responsible for:
+- Signing in and authenticating the user.
+- Preparing campaign content and recipient lists.
+- Reviewing readiness, safety checks, sending options, and campaign previews.
+- Creating or updating the existing shared campaign record.
+- Explicitly starting, pausing, resuming, or cancelling a campaign.
+- Showing live progress, delivery results, and account status from Supabase.
 
-1. Create a new Supabase project for D'Mailer.
-2. Copy its Project URL and publishable key into `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`.
-3. Create a Supabase secret API key and set `SUPABASE_SECRET_KEY` in Vercel. Keep it server-only.
-4. Apply every SQL migration in `supabase/migrations` to the new project before using the app.
-5. In Supabase Authentication → URL Configuration, set the Site URL to `https://d-mailer.vercel.app` and add the production and local callback/redirect URLs used by the app.
-6. In Google Cloud, enable Gmail API and configure the OAuth consent screen and OAuth client. Add the exact Gmail OAuth callback URL used by D'Mailer to Authorized redirect URIs. Do not register the previous application's domain.
-7. Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to Vercel. Add `GEMINI_API_KEY` only if Gemini is the selected Rex provider.
-8. Redeploy Vercel production after setting all required environment variables.
+The browser must not be the process that delivers campaign email. Closing the tab or switching off the device must not stop an active cloud campaign.
 
-Never paste secret keys into source files, GitHub commits, browser environment variables, or chat messages.
+### 2. Supabase — single source of truth
+
+D'Mailer's dedicated Supabase project stores the official campaign and recipient state. For the cloud campaign engine, the canonical ledger is:
+
+- `public.workspace_campaigns`: one durable campaign record and its shared `sent_count`.
+- `public.workspace_campaign_recipients`: the recipient rows, delivery status, attempts, claim lease, Gmail profile/message identifiers, and confirmed delivery timestamps.
+
+The campaign ID created by the browser is the same ID used by Railway and shown when the browser reconnects. Railway must never create a replacement campaign or maintain a competing recipient list or counter.
+
+**Do not use the legacy `public.campaigns` or `public.campaign_recipients` tables for D'M Engine or Multi-Recipient campaign execution.** Do not create a second campaign database or a second delivery ledger.
+
+Supabase Realtime and/or bounded refreshes keep the browser's view aligned with the shared records. The browser renders the state; it does not invent progress locally.
+
+### 3. Railway — background execution engine
+
+Railway hosts a dedicated, continuously running D'Mailer worker service. It:
+- Discovers campaigns explicitly marked as running.
+- Reads the existing campaign and recipient records from Supabase.
+- Atomically claims eligible recipients using database-backed claim tokens and leases.
+- Loads the user's existing connected Gmail profiles and encrypted refresh tokens.
+- Uses the existing Google OAuth and Gmail send integration.
+- Enforces D'Mailer account allowances and shared per-Gmail identity capacity.
+- Applies the campaign's saved mode, content, pacing, and duplicate-protection settings.
+- Records each confirmed result in the same recipient ledger.
+- Recalculates the campaign's shared `sent_count` from confirmed recipient rows.
+- Observes durable pause, resume, and cancellation state.
+- Continues independently of the browser and user's device.
+
+The worker is an always-on service, not a browser helper and not a scheduled job that only wakes up when the user opens the app. It does not need a public domain for outbound Gmail and Supabase connections.
+
+## Normal campaign lifecycle
+
+1. The user prepares a campaign in the browser.
+2. The browser saves the campaign and its complete recipient-specific delivery data to Supabase.
+3. The user explicitly starts the campaign. The same campaign row is marked `running`.
+4. Railway discovers that existing running campaign and claims eligible recipient rows.
+5. Railway sends through the connected Gmail profile(s), respecting account and identity capacity.
+6. Confirmed results are written to `workspace_campaign_recipients`; the campaign counter is derived from confirmed `sent` rows.
+7. Supabase updates are reflected in the browser, whether the browser is open or reconnects later.
+8. The campaign becomes completed only when its recipient ledger confirms that all eligible work is settled.
+
+D'M Engine single-recipient delivery and Multi-Recipient CC/BCC delivery must both use this shared campaign identity and recipient ledger. Personalised subject/body variants and group-send settings must be persisted before the worker processes them; they must not exist only in browser memory.
+
+## Device independence and service recovery
+
+A user's phone or browser going offline does not take Gmail, Supabase, or Railway offline. Those cloud services continue operating independently. When the worker and its required cloud services are healthy, it should simply keep processing the campaign.
+
+Recovery is a safety capability for genuine interruptions — not the normal operating mode:
+- A Railway restart reconnects to Supabase and resumes from the original campaign and recipient records.
+- Temporary network or provider errors use bounded retry and backoff.
+- A paused or cancelled campaign is not sent further.
+- A recipient with an uncertain Gmail outcome is never blindly resent. Gmail may have accepted a message even if the response or database write was lost. Such a row must be reconciled before it becomes eligible again.
+- A graceful shutdown stops taking new work and safely settles or leaves leased work for recovery.
+
+No local browser storage, Railway process memory, or worker-local database may override confirmed Supabase delivery state.
+
+## Gmail, limits, and safety
+
+D'Mailer distinguishes:
+- D'Mailer account/plan sending allowances.
+- Per-connected-Gmail-account rolling sending capacity and Google's account-level restrictions.
+- Google Gmail API request quotas and temporary rate limits.
+
+These are different controls. The worker must reuse D'Mailer's existing billing/allowance logic, Gmail OAuth profiles, encrypted token storage, identity usage records, and duplicate-send protection. It must not invent an API-key quota reservation system or treat a Google API project quota as a Gmail mailbox's daily sending allowance.
+
+Google can reject requests or temporarily rate-limit an account or API project. The worker should interpret the actual response, preserve pending work, and apply appropriate backoff. A Gmail mailbox that reaches its own sending limit should be cooled down without incorrectly exhausting unrelated profiles.
+
+## Security
+
+- Supabase secret/service-role credentials are server-side only. Never expose them through `VITE_*` variables or browser bundles.
+- Google OAuth client credentials and `GMAIL_TOKEN_SECRET` are server-only.
+- The worker must use the same token-encryption secret that encrypted the existing Gmail profile records. Rotating it without a safe re-encryption plan can make connected Gmail profiles unreadable.
+- Never log access tokens, refresh tokens, encrypted token payloads, message bodies, or full recipient lists.
+- Worker-to-database operations use service-role credentials and narrowly scoped RPCs; user-facing operations remain owner-scoped and authenticated.
+- Worker logs should use campaign and recipient identifiers for diagnosis without leaking private message content.
+
+## Infrastructure and configuration
+
+### Vercel
+
+The browser application is deployed at https://d-mailer.vercel.app. Vercel hosts the user-facing app and its authenticated server functions.
+
+### Supabase
+
+D'Mailer has its own Supabase project. Apply the checked-in SQL migrations in order and verify the live schema before changing it. Preserve existing Gmail profiles, users, campaigns, recipients, and delivery history.
+
+### Railway
+
+The background worker belongs in the dedicated **D'Mailer Cloud Engine** Railway project. Do not attach it to the older `campaign-current-keeper` Railway project, which belongs to a different application.
+
+The worker requires server-side configuration for:
+- `SUPABASE_URL`
+- `SUPABASE_SECRET_KEY` (or the supported server-only service-role key name)
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `GMAIL_TOKEN_SECRET`
+
+Reuse the values already configured for D'Mailer. Do not copy credentials from another application or generate a new token-encryption secret for existing Gmail profiles.
+
+### Current implementation status
+
+The cloud-worker architecture is the required target architecture. The existing application and database already contain the shared workspace campaign ledger, Gmail profile helpers, identity capacity functions, and recipient-claim functions. The Railway worker still needs to be implemented, connected to the dedicated Railway project, supplied with the matching D'Mailer secrets, and verified with an end-to-end campaign before cloud execution can be described as live. Until that cutover is verified, do not claim that campaigns continue after closing the browser.
 
 ## Development
 
@@ -35,3 +135,5 @@ npm run dev
 npm run typecheck
 npm run build
 ```
+
+Keep worker development and tests aligned with the same shared campaign and recipient contract. Before enabling the worker in production, test pause/resume, restart recovery, concurrent claims, duplicate prevention, Gmail capacity, and uncertain delivery handling.
