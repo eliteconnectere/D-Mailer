@@ -101,7 +101,8 @@ export type Entitlements = {
  * Free, Starter, Standard, Premium, trials, review mode or the community promo.
  */
 export function backgroundWorkerAllowed(ent: { plan: Entitlements["plan"]; company: boolean; companyAdmin?: boolean | undefined }): boolean {
-  return ent.plan === "promaxx" || ent.company === true || ent.companyAdmin === true;
+  return ent.plan === "starter" || ent.plan === "standard" || ent.plan === "premium" ||
+    ent.plan === "promaxx" || ent.company === true || ent.companyAdmin === true;
 }
 
 async function admin() {
