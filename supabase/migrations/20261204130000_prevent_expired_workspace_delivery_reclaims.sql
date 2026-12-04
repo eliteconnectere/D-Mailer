@@ -19,7 +19,7 @@ AS $$
   SET status = 'sending',
       attempts = r.attempts + 1,
       claim_token = gen_random_uuid(),
-      claim_expires_at = clock_timestamp() + make_interval(secs = greatest(30, least(coalesce(p_lease_seconds, 240), 1800))),
+      claim_expires_at = clock_timestamp() + make_interval(secs => greatest(30, least(coalesce(p_lease_seconds, 240), 1800))),
       last_error = NULL,
       updated_at = clock_timestamp()
   WHERE r.campaign_id = p_campaign_id
@@ -61,7 +61,7 @@ AS $$
   SET status = 'sending',
       attempts = r.attempts + 1,
       claim_token = gen_random_uuid(),
-      claim_expires_at = clock_timestamp() + make_interval(secs = greatest(30, least(coalesce(p_lease_seconds, 300), 1800))),
+      claim_expires_at = clock_timestamp() + make_interval(secs => greatest(30, least(coalesce(p_lease_seconds, 300), 1800))),
       last_error = NULL,
       updated_at = clock_timestamp()
   FROM candidates c
