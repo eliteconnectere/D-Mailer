@@ -6519,7 +6519,7 @@ setDelay(3);
         </div>
       )}
       <div className="fixed top-14 right-3 z-[55] flex flex-col items-end gap-1.5">
-        {(engine === "sending" || engine === "paused") && (
+        {(engine === "sending" || engine === "paused") && !workerDriven && (
           <CampaignTimerChip
             active={engine === "sending"}
             remaining={Math.max(
@@ -6531,6 +6531,12 @@ setDelay(3);
             totalInRange={Math.max(0, to - from + 1)}
             sentInRun={generated.filter((g) => g.sent && g.id >= from && g.id <= to).length}
           />
+        )}
+        {workerDriven && workerStatus?.activeCampaign && (
+          <div className="flex items-center gap-2 rounded-full border border-brand/25 bg-background/95 px-3 py-2 shadow-lg">
+            <FeatureAvatar label="Background Worker" size={24} />
+            <span className="text-[10px] font-bold text-ink">Cloud worker · {workerStatus.activeCampaign.status} · every {workerStatus.activeCampaign.delaySeconds}s</span>
+          </div>
         )}
         <PromoChip isFreeUser={Boolean(entitlements?.promoActive)} promoEndsAt={entitlements?.promoEndsAt} />
       </div>
