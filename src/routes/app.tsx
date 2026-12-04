@@ -2463,8 +2463,8 @@ function removeCategory(kind: "duplicate" | "risky") {
         });
       } catch (error) {
         const errorObject = error && typeof error === "object" ? error as Record<string, unknown> : null;
-        const nestedCause = errorObject?.["cause"] && typeof errorObject.cause === "object"
-          ? errorObject.cause as Record<string, unknown>
+        const nestedCause = errorObject?.["cause"] && typeof errorObject["cause"] === "object"
+          ? errorObject["cause"] as Record<string, unknown>
           : null;
         const errorName = error instanceof Error ? error.name : String(errorObject?.["name"] ?? "");
         const errorMessage = error instanceof Error
