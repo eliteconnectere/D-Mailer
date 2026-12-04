@@ -31,7 +31,7 @@ export const PRICES: Record<
     title: "D'Mailer ProMaxx",
     normal: 5000,
     promo: 4500,
-    perks: "75 Gmail profiles · 300,000 sends · Night Mode · Studios · Sounds",
+    perks: "50 Gmail profiles · 300,000 sends · Night Mode · Studios · Sounds",
   },
 };
 
