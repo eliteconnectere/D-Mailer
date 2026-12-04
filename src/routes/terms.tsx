@@ -163,7 +163,7 @@ function Terms() {
           <p>
             The number of Gmail sending profiles you may connect depends on your active plan or
             promotional privilege (for example, free trial, November community privilege, Starter,
-            Standard, Premium, or D'Mailer ProMaxx). Plan limits range up to 75 profiles on the
+            Standard, Premium, or D'Mailer ProMaxx). Plan limits range up to 50 profiles on the
             highest tier. Your live workspace shows the exact limit for your account.
           </p>
           <p>
