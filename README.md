@@ -1,6 +1,6 @@
 # D'Mailer
 
-**D'Mailer is an independent AI-powered outreach workspace. Its authentication, database, storage, Google OAuth credentials and deployment configuration must belong to D'Mailer—not to the previous Elite Connectere application.**
+**D'Mailer is an independent AI-powered outreach workspace. Its authentication, database, storage, Google OAuth credentials and deployment configuration must belong to D'Mailer—not to the previous previous application application.**
 
 Production application: https://d-mailer.vercel.app
 
