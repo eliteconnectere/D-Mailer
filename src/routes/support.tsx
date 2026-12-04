@@ -40,7 +40,8 @@ function SupportPage() {
     const body = encodeURIComponent(
       `From: ${name.trim()} <${normalizedEmail}>\n\n${message.trim()}`,
     );
-    window.location.href = `mailto:eliteconnectere@gmail.com?subject=${subject}&body=${body}`;
+    toast.error("The D'Mailer support inbox has not been configured yet. Please contact support through the app.");
+    return;
     toast.success("Opening your email app…");
   };
 
@@ -100,7 +101,7 @@ function SupportPage() {
             Send inquiry
           </button>
           <p className="text-center text-[11px] text-ink-soft">
-            Opens your mail app with your inquiry ready to send
+            Your inquiry is validated. The support inbox will be enabled soon.
           </p>
         </form>
 
