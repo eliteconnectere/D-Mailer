@@ -12,6 +12,7 @@ const PALE_RED = "#FDEBED";
 function resolveKind(label = "", kind = "") {
   const key = (kind || label).toLowerCase();
   if (/learn more|learning|app guide|education|manual/.test(key)) return "learning";
+  if (/background worker|railway|server worker/.test(key)) return "worker";
   if (/rex|assistant|robot/.test(key)) return "rex";
   if (/gmail|mail profile/.test(key)) return "gmail";
   if (/company|workspace home|organisation|organization/.test(key)) return "company";
@@ -53,7 +54,15 @@ export function FeatureAvatar({ label, kind, size = 40, className = "" }: Props)
   return (
     <span aria-hidden="true" className={`inline-grid shrink-0 place-items-center overflow-hidden rounded-[13px] border border-blue-100 shadow-[0_3px_10px_rgba(11,47,91,0.18)] ${className}`} style={{ ...style, background: "linear-gradient(145deg,#FFFFFF 0%,#EAF2FC 72%,#FDEBED 100%)" }}>
       <svg viewBox="0 0 48 48" width={size * .94} height={size * .94} fill="none" role="presentation">
-        {id === "rex" ? <>
+        {id === "worker" ? <>
+          <rect x="7" y="9" width="34" height="10" rx="3" fill="white" stroke={BLUE} strokeWidth="2.2"/>
+          <rect x="7" y="22" width="34" height="10" rx="3" fill={NAVY} stroke={BLUE} strokeWidth="2.2"/>
+          <circle cx="13" cy="14" r="1.8" fill={RED}/><circle cx="13" cy="27" r="1.8" fill="#7CE0A3"/>
+          <path d="M19 14H34M19 27H34" stroke={BLUE} strokeWidth="1.8" strokeLinecap="round"/>
+          <path d="M19 27H34" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
+          <path d="M14 39H34" stroke={BLUE} strokeWidth="2.2" strokeLinecap="round"/><path d="M24 32V39" stroke={BLUE} strokeWidth="2.2"/>
+          <path d="M33 36L36 39L41 33" stroke={RED} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/>
+        </> : id === "rex" ? <>
           <path d="M24 4 29 8 36 8 38 15 43 20 40 26 42 33 35 37 32 43 24 41 16 43 13 37 6 33 8 26 5 20 10 15 12 8 19 8Z" fill="#DCEBFC" stroke={BLUE} strokeWidth="1.8"/>
           <rect x="10" y="13" width="28" height="23" rx="8" fill="white" stroke={BLUE} strokeWidth="2.5"/>
           <rect x="15" y="19" width="18" height="9" rx="4.5" fill={NAVY}/><circle cx="20" cy="23.5" r="2" fill="white"/><circle cx="28" cy="23.5" r="2" fill="white"/>

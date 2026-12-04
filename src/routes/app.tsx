@@ -21,7 +21,15 @@ import {
   testGmailProfile,
   type GmailProfile,
 } from "@/lib/gmail.functions";
-import { createOrResumeWorkspaceCampaign } from "@/lib/workspace-campaign.functions";
+import {
+  cancelWorkspaceCampaign,
+  createOrResumeWorkspaceCampaign,
+  getWorkspaceCampaignState,
+  pauseWorkspaceCampaign,
+  resumeWorkspaceCampaign,
+  startWorkspaceCampaign,
+} from "@/lib/workspace-campaign.functions";
+import { getBackgroundWorkerStatus, setBackgroundWorkerEnabled, type BackgroundWorkerStatus } from "@/lib/worker.functions";
 import { recordWorkspaceEvent } from "@/lib/rex.operator.functions";
 import {
   Bell,
@@ -164,7 +172,7 @@ import { ExpiryReminder } from "@/features/billing/ExpiryReminder";
 import { PromoChip } from "@/features/billing/PromoChip";
 import { CampaignTimerChip } from "@/features/campaign/CampaignTimerChip";
 import { ErrorGuideHost, showErrorGuide } from "@/features/workspace/ErrorGuide";
-type AppMenuView = "root" | "log" | "planner" | "settings" | "scope" | "history" | "notifications" | "campaignProtection" | "tools" | "appearance" | "subscription" | "accountDetails";
+type AppMenuView = "root" | "log" | "planner" | "settings" | "scope" | "history" | "notifications" | "campaignProtection" | "backgroundWorker" | "tools" | "appearance" | "subscription" | "accountDetails";
 
 
 export const Route = createFileRoute("/app")({
@@ -193,6 +201,8 @@ export const Route = createFileRoute("/app")({
 const TEMPLATE_A = { subject: "", body: "" };
 const TEMPLATE_B = { subject: "", body: "" };
 const campaignResumeKey = (accountId: string) => `ec-engine-resume:${accountId}`;
+/** Campaign currently delivered by the Railway Background Worker for this account. */
+const workerCampaignKey = (accountId: string) => `dm-worker-campaign:${accountId}`;
 const twoWayRotationPreferenceKey = (accountId: string) => `ec-engine-two-way-rotation:${accountId}`;
 
 /* ---------- small shared pieces ---------- */
@@ -255,6 +265,7 @@ function MenuRow({
   onClick,
   dataAttr,
   dataAttrValue,
+  badge,
 }: {
   icon: typeof Settings;
   label: string;
@@ -263,6 +274,7 @@ function MenuRow({
   onClick?: () => void;
   dataAttr?: string;
   dataAttrValue?: string;
+  badge?: string;
 }) {
   return (
     <button
@@ -277,6 +289,11 @@ function MenuRow({
         </span>
         {sub && <span className="block text-[11px] leading-snug text-ink-soft">{sub}</span>}
       </span>
+      {badge && (
+        <span className={`ml-auto shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide ${
+          badge === "Active" ? "bg-emerald-600 text-white" : badge === "ProMaxx" ? "border border-brand/40 text-brand" : "bg-soft text-ink-soft"
+        }`}>{badge}</span>
+      )}
     </button>
   );
 }
@@ -789,6 +806,17 @@ function Workspace() {
     };
   }, []);
   const [entitlements, setEntitlements] = useState<Entitlements | null>(null);
+  // Railway Background Worker (ProMaxx). Entitlement and toggle are server-verified.
+  const [workerStatus, setWorkerStatus] = useState<BackgroundWorkerStatus | null>(null);
+  const [workerBusy, setWorkerBusy] = useState(false);
+  const [workerCounts, setWorkerCounts] = useState<{ total: number; sent: number; pending: number; sending: number; uncertain: number; status: string; lastError: string | null } | null>(null);
+  const workerMode = Boolean(entitlements?.backgroundWorker && workerStatus?.enabled);
+  const workerModeRef = useRef(workerMode);
+  workerModeRef.current = workerMode;
+  // True while the current campaign is delivered by the worker, not this tab.
+  const [workerDriven, setWorkerDriven] = useState(false);
+  const workerDrivenRef = useRef(false);
+  workerDrivenRef.current = workerDriven;
   const [premiumReason, setPremiumReason] = useState<string | null>(null);
   const [checkoutBusy, setCheckoutBusy] = useState<PlanId | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
@@ -865,7 +893,7 @@ function Workspace() {
   }, [entitlements, rexEligible]);
   const [studioOpen, setStudioOpen] = useState(false);
   const [studioReturnToMenuView, setStudioReturnToMenuView] = useState<AppMenuView | null>(null);
-  const [featureStudioReturnToMenuView, setFeatureStudioReturnToMenuView] = useState<"root" | "log" | "planner" | "settings" | "scope" | "history" | "notifications" | "campaignProtection" | "tools" | "appearance" | "subscription" | "accountDetails" | null>(null);
+  const [featureStudioReturnToMenuView, setFeatureStudioReturnToMenuView] = useState<AppMenuView | null>(null);
   const [vaultOpen, setVaultOpen] = useState(false);
   const [quarantineVault, setQuarantineVault] = useState<Recipient[]>(() => {
     try {
@@ -948,7 +976,7 @@ function Workspace() {
   const [menuView, setMenuView] = useState<AppMenuView>(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem("ec.refresh-ui-state") || "null");
-      const allowed = ["root","log","planner","settings","scope","history","notifications","campaignProtection","tools","appearance","subscription","accountDetails"];
+      const allowed = ["root","log","planner","settings","scope","history","notifications","campaignProtection","backgroundWorker","tools","appearance","subscription","accountDetails"];
       return allowed.includes(saved?.menuView) ? saved.menuView : "root";
     } catch { return "root"; }
   });
@@ -999,6 +1027,7 @@ function Workspace() {
 
   const settingsSearchItems: Array<[string, string, typeof menuView, string]> = [
     ["Duplicate-send protection", "Permanent duplicate protection and Gmail rotation", "campaignProtection", "duplicate duplicate protection permanent protection gmail rotation plan 3"],
+    ["Background Worker", "Keep campaigns sending while the app is closed (ProMaxx)", "backgroundWorker", "background worker railway server closed app offline promaxx keep sending"],
     ["Sending sounds", "Feature Controls / Notifications & Sounds", "notifications", "sound sounds sending send air swish notification audio ringtone"],
     ["Saved recipient lists", "Saved email sets", "history", "history smart fill saved sets email"],
     ["Feature Controls", "Smart Fill, tracker, planner and sending modes", "tools", "tools visibility tracker planner sending modes"],
@@ -2390,6 +2419,8 @@ function removeCategory(kind: "duplicate" | "risky") {
   useEffect(() => {
     if (mode !== "elite") return;
     if (engine !== "sending" || !scout) return;
+    // Background Worker campaigns are delivered server-side; never also send here.
+    if (workerDriven) return;
 
     let cancelled = false;
     let timer = 0;
@@ -2662,11 +2693,13 @@ function removeCategory(kind: "duplicate" | "risky") {
       window.clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine, scout, mode, from, to]);
+  }, [engine, scout, mode, from, to, workerDriven]);
 
   /* Multi-Recipient mode — one real Gmail API message per profile allocation, max 500 recipients. */
   useEffect(() => {
     if (mode !== "group" || engine !== "sending" || !scout) return;
+    // Background Worker campaigns are delivered server-side; never also send here.
+    if (workerDriven) return;
     let cancelled = false;
     const runGroup = async () => {
       if (cancelled) return;
@@ -2792,7 +2825,7 @@ function removeCategory(kind: "duplicate" | "risky") {
     };
     void runGroup();
     return () => { cancelled = true; };
-  }, [mode, engine, scout, from, to, settings.groupVisibility, delay]);
+  }, [mode, engine, scout, from, to, settings.groupVisibility, delay, workerDriven]);
 
   function importRecipientsIntoWorkspace(rawFile: string, sourceName = "Imported list", autoValidate = false): boolean {
     if (engine === "sending" || engine === "paused") {
@@ -2917,6 +2950,33 @@ function removeCategory(kind: "duplicate" | "risky") {
   }
 
   function resumePausedCampaign(source: "manual" | "automatic"): boolean {
+    if (workerDrivenRef.current) {
+      // Worker campaigns resume only on an explicit tap, on the server.
+      const campaignId = persistentWorkspaceCampaignIdRef.current;
+      if (source !== "manual" || !campaignId) return false;
+      if (!workerModeRef.current) {
+        toast.warning("Turn the Background Worker back on in Settings to resume this campaign on the server.");
+        return false;
+      }
+      void resumeWorkspaceCampaign({ data: { campaignId, target: "worker" } })
+        .then(() => {
+          setEngine("sending"); setScout(true);
+          const pausedRun = findPausedCampaign(campaignRuns, activeCampaignIdRef.current);
+          if (pausedRun) {
+            activeCampaignIdRef.current = pausedRun.id;
+            setCampaignRuns((previous) => previous.map((run) => {
+              if (run.id !== pausedRun.id) return run;
+              const resumed = { ...run, status: "running" as const };
+              delete resumed.finishedAt;
+              return resumed;
+            }));
+          }
+          log("Campaign resumed on the Background Worker.", "campaignStarted");
+          toast.success("Campaign resumed — the Background Worker is sending.");
+        })
+        .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Could not resume the campaign."));
+      return true;
+    }
     // Do not interpret an empty queue as completed while workspace hydration is
     // still in progress. Keep the resume marker for the automatic retry.
     if (!ready) return false;
@@ -3062,6 +3122,8 @@ function removeCategory(kind: "duplicate" | "risky") {
     };
     const erasureDecisionIsDue = () => Boolean(eraseRequest && new Date(eraseRequest.expires_at).getTime() <= Date.now());
     const pauseForBackground = () => {
+      // The Background Worker keeps sending when the app is hidden or closed.
+      if (workerDrivenRef.current) return;
       if (engineRef.current !== "sending") return;
       try { localStorage.setItem(key, "1"); } catch {}
       // Do not rely on the 300ms React persistence debounce during pagehide.
@@ -3070,6 +3132,7 @@ function removeCategory(kind: "duplicate" | "risky") {
       log("Campaign paused while the app was inactive. Your existing queue is saved.", "campaignPaused");
     };
     const resumeOnReturn = () => {
+      if (workerDrivenRef.current) { clearRetry(); return; }
       if (erasureDecisionIsDue()) {
         clearRetry();
         try { localStorage.removeItem(key); localStorage.removeItem("ec-engine-resume"); } catch {}
@@ -3143,6 +3206,7 @@ function removeCategory(kind: "duplicate" | "risky") {
       return;
     }
     const attemptResume = () => {
+      if (workerDrivenRef.current) return;
       if (document.visibilityState === "hidden" || !navigator.onLine) return;
       try { if (localStorage.getItem(key) !== "1") return; } catch { return; }
       resumePausedCampaign("automatic");
@@ -3157,6 +3221,106 @@ function removeCategory(kind: "duplicate" | "risky") {
       window.removeEventListener("online", attemptResume);
     };
   }, [autoResumePending, autoResumePreferenceReady, autoResumeEnabled, eraseStatusChecked, eraseRequest?.expires_at, ready, signedIn, uid, mode, canSendElite, offline, resumePausedCampaign]);
+
+  // Background Worker status (server-verified ProMaxx entitlement + toggle).
+  const refreshWorkerStatus = useCallback(async () => {
+    try { setWorkerStatus(await getBackgroundWorkerStatus({ data: { limit: 40 } })); }
+    catch { /* keep last known status; browser delivery remains available */ }
+  }, []);
+  useEffect(() => {
+    if (!signedIn || !uid) return;
+    void refreshWorkerStatus();
+  }, [signedIn, uid, entitlements?.backgroundWorker, refreshWorkerStatus]);
+  useEffect(() => {
+    if (!signedIn || !uid || menuView !== "backgroundWorker" || panel !== "menu") return;
+    void refreshWorkerStatus();
+    const timer = window.setInterval(() => { void refreshWorkerStatus(); }, 10_000);
+    const channel = supabase.channel(`worker-events-${uid}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "workspace_worker_events", filter: `user_id=eq.${uid}` }, () => { void refreshWorkerStatus(); })
+      .subscribe();
+    return () => { window.clearInterval(timer); void supabase.removeChannel(channel); };
+  }, [signedIn, uid, menuView, panel, refreshWorkerStatus]);
+
+  // Rehydrate a worker-driven campaign after reload so this tab only monitors it.
+  useEffect(() => {
+    if (!ready || !signedIn || !uid) return;
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(workerCampaignKey(uid)); } catch {}
+    if (saved && saved === persistentWorkspaceCampaignIdRef.current) {
+      setWorkerDriven(true);
+      workerDrivenRef.current = true;
+    }
+  }, [ready, signedIn, uid]);
+
+  async function toggleBackgroundWorker(next: boolean) {
+    if (workerBusy) return;
+    if (next && !entitlements?.backgroundWorker) {
+      toast.info("Background Worker is a ProMaxx feature.");
+      setSubscriptionReturnTo("settings");
+      setMenuView("subscription");
+      return;
+    }
+    setWorkerBusy(true);
+    try {
+      const result = await setBackgroundWorkerEnabled({ data: { enabled: next } });
+      toast.success(next ? "Background Worker is on." : result.paused ? `Background Worker is off. ${result.paused} running campaign(s) paused safely.` : "Background Worker is off.");
+      await refreshWorkerStatus();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not update the Background Worker.");
+    } finally {
+      setWorkerBusy(false);
+    }
+  }
+
+  // Live progress for worker campaigns: Supabase Realtime + 5-second fallback polling.
+  useEffect(() => {
+    const campaignId = persistentWorkspaceCampaignIdRef.current;
+    if (!workerDriven || !signedIn || !campaignId) return;
+    let disposed = false;
+    let inFlight = false;
+    const pull = async () => {
+      if (disposed || inFlight) return;
+      inFlight = true;
+      try {
+        const state = await getWorkspaceCampaignState({ data: { campaignId } });
+        if (disposed) return;
+        const status = String(state.campaign.status);
+        setWorkerCounts({ total: state.total, sent: state.sent, pending: state.pending, sending: state.sending, uncertain: state.uncertain, status, lastError: state.campaign.last_error ?? null });
+        const serverSent = new Set(state.recipients.filter((r) => r.status === "sent").map((r) => r.email));
+        const newly = generatedRef.current.filter((g) => !g.sent && serverSent.has(g.email.trim().toLowerCase()));
+        if (newly.length) {
+          const reconciled = generatedRef.current.map((g) => serverSent.has(g.email.trim().toLowerCase()) ? { ...g, sent: true } : g);
+          generatedRef.current = reconciled;
+          setGenerated(reconciled);
+          for (const g of newly) sentRecipientEmailsRef.current.add(g.email.trim().toLowerCase());
+          setSentRecipientEmails([...sentRecipientEmailsRef.current]);
+        }
+        if (status === "running" && engineRef.current !== "sending") {
+          setEngine("sending"); setScout(true);
+        } else if (status === "paused" && engineRef.current === "sending") {
+          setEngine("paused"); setScout(false); finishCampaignRun("paused", true);
+          log(state.campaign.last_error ? `Background Worker paused the campaign: ${state.campaign.last_error}` : "Campaign paused. Unsent recipients are kept.", "campaignPaused");
+        } else if (status === "completed" || status === "cancelled") {
+          setWorkerDriven(false);
+          workerDrivenRef.current = false;
+          try { if (uid) localStorage.removeItem(workerCampaignKey(uid)); } catch {}
+          if (engineRef.current !== "idle") {
+            setEngine("idle"); setScout(false);
+            finishCampaignRun(status === "completed" ? "completed" : "stopped");
+            if (status === "completed") log(`Campaign completed on the Background Worker — ${state.sent} confirmed sent${state.uncertain ? `, ${state.uncertain} need review` : ""}.`, "campaignCompleted");
+          }
+        }
+      } catch { /* transient; next poll retries */ }
+      finally { inFlight = false; }
+    };
+    void pull();
+    const timer = window.setInterval(() => { void pull(); }, 5_000);
+    const channel = supabase.channel(`worker-campaign-${campaignId}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "workspace_campaigns", filter: `id=eq.${campaignId}` }, () => { void pull(); })
+      .subscribe();
+    return () => { disposed = true; window.clearInterval(timer); void supabase.removeChannel(channel); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workerDriven, signedIn, uid]);
 
   async function startCampaign(skipPace = false): Promise<boolean> {
     // Prime Web Audio synchronously in the Execute/Approve tap, before any async work.
@@ -3291,13 +3455,23 @@ function removeCategory(kind: "duplicate" | "risky") {
         }
         // Multi-Recipient mode sends one Gmail message per identical prepared-content group.
         // Different D'M Engine variants are queued as separate CC/BCC messages.
+        const useWorker = workerModeRef.current;
         const sharedCampaign = await createOrResumeWorkspaceCampaign({ data: {
-          recipients: inRange.map((g) => g.email),
+          // Full per-recipient payloads so the Background Worker can send the
+          // exact prepared message without this tab staying open.
+          recipients: inRange.map((g) => ({
+            email: g.email, name: g.name || null, company: g.company || null,
+            templateSlot: g.template, subject: g.subject, body: g.body,
+          })),
           subject: firstMessage?.subject ?? "",
           body: firstMessage?.body ?? "",
           campaignInstanceKey: persistentWorkspaceCampaignInstanceKeyRef.current,
           campaignId: persistentWorkspaceCampaignIdRef.current,
           mode: mode === "group" ? "group" : "elite",
+          delaySeconds: delay,
+          groupVisibility: settings.groupVisibility === "cc" ? "cc" : "bcc",
+          permanentSendProtection,
+          preferredProfileId: activeProfileId,
         } });
         persistentWorkspaceCampaignIdRef.current = sharedCampaign.campaignId ?? null;
         // The campaign ID is returned asynchronously after the normal snapshot
@@ -3311,6 +3485,17 @@ function removeCategory(kind: "duplicate" | "risky") {
           setGenerated(reconciled);
           for (const email of serverSent) sentRecipientEmailsRef.current.add(email);
           setSentRecipientEmails((prev) => [...new Set([...prev, ...serverSent])]);
+        }
+        if (useWorker && sharedCampaign.campaignId) {
+          // Hand delivery to the Railway worker (server re-verifies ProMaxx + toggle).
+          await startWorkspaceCampaign({ data: { campaignId: sharedCampaign.campaignId } });
+          setWorkerDriven(true);
+          workerDrivenRef.current = true;
+          try { if (uid) localStorage.setItem(workerCampaignKey(uid), sharedCampaign.campaignId); } catch {}
+        } else {
+          setWorkerDriven(false);
+          workerDrivenRef.current = false;
+          try { if (uid) localStorage.removeItem(workerCampaignKey(uid)); } catch {}
         }
       } catch (error) {
         console.error("Persistent workspace campaign could not be prepared", error);
@@ -3358,7 +3543,9 @@ function removeCategory(kind: "duplicate" | "risky") {
       localStorage.removeItem("ec-engine-resume");
     } catch {}
     setScout(true);
-    log(mode === "group" ? "Campaign started — Multi-Recipient Sending is delivering through Gmail." : mode === "elite" ? "Campaign started — D'M Engine is now sending." : "Campaign started — Standard Mode is ready.", "campaignStarted");
+    log(workerDrivenRef.current
+      ? "Campaign started on the Background Worker — it keeps sending even if you close the app."
+      : mode === "group" ? "Campaign started — Multi-Recipient Sending is delivering through Gmail." : mode === "elite" ? "Campaign started — D'M Engine is now sending." : "Campaign started — Standard Mode is ready.", "campaignStarted");
     return true;
   }
 
@@ -3369,6 +3556,11 @@ function removeCategory(kind: "duplicate" | "risky") {
 
   function pauseCampaign(): boolean {
     if (engine !== "sending") return false;
+    if (workerDrivenRef.current && persistentWorkspaceCampaignIdRef.current) {
+      // Stops new worker claims/sends immediately; the worker re-checks status before every send.
+      void pauseWorkspaceCampaign({ data: { campaignId: persistentWorkspaceCampaignIdRef.current } })
+        .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Could not pause the campaign on the server."));
+    }
     setAutoResumePending(false);
     if (uid) { try { localStorage.removeItem(campaignResumeKey(uid)); } catch {} }
     setEngine("paused"); setScout(false); finishCampaignRun("paused", true);
@@ -3379,6 +3571,9 @@ function removeCategory(kind: "duplicate" | "risky") {
   // and prevent a background/reload auto-resume until the owner chooses YES or NO.
   useEffect(() => {
     if (!eraseRequest || new Date(eraseRequest.expires_at).getTime() > eraseNow || engine !== "sending") return;
+    if (workerDrivenRef.current && persistentWorkspaceCampaignIdRef.current) {
+      void pauseWorkspaceCampaign({ data: { campaignId: persistentWorkspaceCampaignIdRef.current } }).catch(() => undefined);
+    }
     setAutoResumePending(false);
     if (uid) {
       try { localStorage.removeItem(campaignResumeKey(uid)); } catch {}
@@ -3392,6 +3587,13 @@ function removeCategory(kind: "duplicate" | "risky") {
 
   function stopCampaign(): boolean {
     if (engine !== "sending" && engine !== "paused") return false;
+    if (workerDrivenRef.current && persistentWorkspaceCampaignIdRef.current) {
+      void cancelWorkspaceCampaign({ data: { campaignId: persistentWorkspaceCampaignIdRef.current } })
+        .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Could not cancel the campaign on the server."));
+      setWorkerDriven(false);
+      workerDrivenRef.current = false;
+      try { if (uid) localStorage.removeItem(workerCampaignKey(uid)); } catch {}
+    }
     setAutoResumePending(false);
     if (uid) { try { localStorage.removeItem(campaignResumeKey(uid)); } catch {} }
     setEngine("idle"); setScout(false); finishCampaignRun("stopped");
@@ -3941,6 +4143,13 @@ function removeCategory(kind: "duplicate" | "risky") {
                         onClick={() => setMenuView("campaignProtection")}
                       />
                       <MenuRow
+                        icon={Server}
+                        label="Background Worker"
+                        sub="Keep campaigns sending while the app is closed"
+                        badge={!entitlements?.backgroundWorker ? "ProMaxx" : workerStatus?.enabled ? "Active" : "Off"}
+                        onClick={() => setMenuView("backgroundWorker")}
+                      />
+                      <MenuRow
                         icon={ClipboardList}
                         label="Saved Recipient Lists"
                         sub={`${smartFillHistory.length}/3 saved email sets`}
@@ -4410,6 +4619,87 @@ function removeCategory(kind: "duplicate" | "risky") {
                         </label>
                         <button type="button" onClick={() => setShowProtectionDetails((value) => !value)} className="mt-2 min-h-11 text-[11px] font-semibold text-brand underline underline-offset-2">{showProtectionDetails ? "Hide details" : "Learn more"}</button>
                         {showProtectionDetails && <div className="mt-2 rounded-lg bg-background/70 p-2.5 text-[11px] leading-relaxed text-ink-soft">The protection stores a unique record of the recipient, subject, and message. If one Gmail account is exhausted, sending rotates to the next eligible account, but the unique record remains shared across the whole campaign so another account cannot duplicate it.</div>}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {menuView === "backgroundWorker" && (
+                  <div className="animate-fade-in">
+                    <button onClick={() => setMenuView("settings")} className="flex w-full items-center gap-2 px-3.5 py-2.5">
+                      <ChevronLeft className="size-3.5 text-brand" />
+                      <FeatureAvatar label="Background Worker" size={30} />
+                      <span className="label-caps">Settings / Background Worker</span>
+                    </button>
+                    <div className="space-y-3 border-t border-line p-4 sm:p-6">
+                      <div className="mx-auto max-w-2xl rounded-[2rem] border border-brand/30 bg-brand/5 p-5 shadow-[0_18px_50px_rgba(39,64,180,0.12)] sm:p-8">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-2 text-[18px] font-bold leading-tight text-ink sm:text-[22px]">
+                            <FeatureAvatar label="Background Worker" size={36} /> Background Worker
+                          </span>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            !entitlements?.backgroundWorker ? "border border-brand/40 text-brand" : workerStatus?.enabled ? "bg-emerald-600 text-white" : "bg-soft text-ink-soft"
+                          }`}>{!entitlements?.backgroundWorker ? "ProMaxx" : workerStatus?.enabled ? "Active" : "Off"}</span>
+                        </div>
+                        <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
+                          When on, D'M Engine and Multi-Recipient campaigns are delivered by D'Mailer's server. You can close the app or lock your phone and sending continues at your chosen delay. Pause and Cancel still work instantly from here, and nothing is ever sent twice.
+                        </p>
+                        {entitlements?.backgroundWorker ? (
+                          <button
+                            type="button"
+                            disabled={workerBusy}
+                            onClick={() => void toggleBackgroundWorker(!workerStatus?.enabled)}
+                            className="mt-3 flex min-h-11 w-full items-center justify-between rounded-xl border border-line bg-background px-3 text-[13px] font-semibold text-ink disabled:opacity-60"
+                          >
+                            <span>{workerBusy ? "Updating…" : "Send while the app is closed"}</span>
+                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${workerStatus?.enabled ? "bg-brand text-white" : "bg-soft text-ink-soft"}`}>{workerStatus?.enabled ? "ON" : "OFF"}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => { setSubscriptionReturnTo("settings"); setMenuView("subscription"); }}
+                            className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-3 text-[13px] font-semibold text-white"
+                          >
+                            <Lock className="size-3.5" /> Upgrade to ProMaxx to unlock
+                          </button>
+                        )}
+                        <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-ink-soft">
+                          <div className="rounded-xl bg-background/70 p-2.5">
+                            <span className="block font-semibold text-ink">Last worker activity</span>
+                            {workerStatus?.lastSeenAt ? new Date(workerStatus.lastSeenAt).toLocaleString() : "No activity recorded yet"}
+                          </div>
+                          <div className="rounded-xl bg-background/70 p-2.5">
+                            <span className="block font-semibold text-ink">Running campaigns</span>
+                            {workerStatus?.runningCampaigns ?? 0}
+                          </div>
+                        </div>
+                        {workerDriven && workerCounts && (
+                          <div className="mt-3 rounded-xl bg-background/70 p-2.5 text-[11px] text-ink-soft">
+                            <span className="block font-semibold text-ink">Current campaign</span>
+                            {workerCounts.sent} sent · {workerCounts.pending} pending · {workerCounts.sending} sending · {workerCounts.uncertain} need review
+                            {workerCounts.lastError && <span className="mt-1 block text-brand">{workerCounts.lastError}</span>}
+                          </div>
+                        )}
+                      </div>
+                      <div className="mx-auto max-w-2xl">
+                        <div className="flex items-center justify-between px-1 pb-1.5">
+                          <span className="label-caps">Worker activity</span>
+                          <button type="button" onClick={() => void refreshWorkerStatus()} className="min-h-9 text-[11px] font-semibold text-brand">Refresh</button>
+                        </div>
+                        <div className="divide-y divide-line rounded-2xl border border-line">
+                          {(workerStatus?.events ?? []).length === 0 && (
+                            <p className="px-3 py-3 text-[12px] text-ink-soft">No worker activity yet. Events appear here as soon as the worker starts, picks up a campaign, sends a batch, or pauses.</p>
+                          )}
+                          {(workerStatus?.events ?? []).map((event) => (
+                            <div key={event.id} className="flex items-start gap-2 px-3 py-2.5">
+                              <span className={`mt-1 size-2 shrink-0 rounded-full ${event.eventType === "recoverable_error" ? "bg-amber-500" : event.eventType.includes("paused") || event.eventType.includes("cancelled") || event.eventType === "worker_disabled" ? "bg-brand" : "bg-emerald-600"}`} />
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-[12px] leading-snug text-ink">{event.message}</span>
+                                <span className="block text-[10px] text-ink-soft">{new Date(event.createdAt).toLocaleString()} · {event.eventType.replace(/_/g, " ")}</span>
+                              </span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </div>

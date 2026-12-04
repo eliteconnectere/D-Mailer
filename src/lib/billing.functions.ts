@@ -21,6 +21,8 @@ export type Entitlements = {
   isAssistant?: boolean;
   assistantGmailCap?: number | null;
   communityPromo?: boolean;
+  /** Railway Background Worker access: ProMaxx and Company tier only. */
+  backgroundWorker: boolean;
 };
 
 /** The signed-in D'Mailer account's trial / promotion / subscription state. */
