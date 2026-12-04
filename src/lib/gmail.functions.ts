@@ -30,8 +30,19 @@ export const prepareGmailConnect = createServerFn({ method: "POST" })
     // continue to apply.
     const request = getRequest();
     const url = new URL(request.url);
+    // Gmail OAuth must always return to D'Mailer's own deployed property.
+    // Do not derive this from the incoming Host header: users may open the app
+    // through an old/aliased Elite Connectere property that does not serve this
+    // project's callback route.
     const sandboxHost = url.hostname === "localhost" ? request.headers.get("x-forwarded-host") : null;
-    const origin = sandboxHost ? `https://${sandboxHost}` : url.origin;
+    const configuredPublicUrl = process.env.DMAILER_PUBLIC_URL?.trim();
+    const origin = sandboxHost
+      ? `https://${sandboxHost}`
+      : url.hostname === "localhost"
+        ? url.origin
+        : configuredPublicUrl
+          ? new URL(configuredPublicUrl).origin
+          : "https://d-mailer.vercel.app";
     const redirectUri = `${origin}/api/public/gmail/callback`;
 
     const { googleClientId } = await import("@/server/google.server");
