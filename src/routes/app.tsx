@@ -810,13 +810,49 @@ function Workspace() {
   const [workerStatus, setWorkerStatus] = useState<BackgroundWorkerStatus | null>(null);
   const [workerBusy, setWorkerBusy] = useState(false);
   const [workerCounts, setWorkerCounts] = useState<{ total: number; sent: number; pending: number; sending: number; uncertain: number; status: string; lastError: string | null } | null>(null);
-  // Keep the last delivery totals available after a campaign finishes or the app reloads.
+  // Delivery tracker is temporary device-local convenience data, not billing data.
+  // It expires after 24 hours without activity in this workspace.
+  const emptyWorkerCounts = { total: 0, sent: 0, pending: 0, sending: 0, uncertain: 0, status: "idle", lastError: null as string | null };
   useEffect(() => {
     if (!uid) return;
+    const countsKey = `dm-worker-counts:${uid}`;
+    const activityKey = `dm-worker-last-active:${uid}`;
     try {
-      const saved = localStorage.getItem(`dm-worker-counts:${uid}`);
-      if (saved) setWorkerCounts((current) => current ?? JSON.parse(saved));
+      const saved = localStorage.getItem(countsKey);
+      const lastActive = Number(localStorage.getItem(activityKey) || 0);
+      const expired = !lastActive || Date.now() - lastActive >= 24 * 60 * 60 * 1000;
+      if (expired) {
+        setWorkerCounts(emptyWorkerCounts);
+        localStorage.setItem(countsKey, JSON.stringify(emptyWorkerCounts));
+      } else if (saved) {
+        setWorkerCounts((current) => current ?? JSON.parse(saved));
+      }
     } catch { /* ignore invalid local tracker data */ }
+
+    const markWorkspaceActive = () => {
+      try { localStorage.setItem(activityKey, String(Date.now())); } catch {}
+    };
+    const activityEvents: Array<keyof WindowEventMap> = ["pointerdown", "keydown", "scroll", "focus"];
+    activityEvents.forEach((eventName) => window.addEventListener(eventName, markWorkspaceActive, { passive: true }));
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") markWorkspaceActive();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    const expiryTimer = window.setInterval(() => {
+      try {
+        const lastActive = Number(localStorage.getItem(activityKey) || 0);
+        if (lastActive && Date.now() - lastActive >= 24 * 60 * 60 * 1000) {
+          setWorkerCounts(emptyWorkerCounts);
+          localStorage.setItem(countsKey, JSON.stringify(emptyWorkerCounts));
+          localStorage.setItem(activityKey, String(Date.now()));
+        }
+      } catch { /* tracker expiry is best-effort if device storage is unavailable */ }
+    }, 60 * 1000);
+    return () => {
+      window.clearInterval(expiryTimer);
+      activityEvents.forEach((eventName) => window.removeEventListener(eventName, markWorkspaceActive));
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, [uid]);
   useEffect(() => {
     if (!uid || !workerCounts) return;
