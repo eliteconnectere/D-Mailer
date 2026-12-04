@@ -23,10 +23,9 @@ import {
   type OwnerContext,
   type WorkerCampaign,
 } from "@/server/workspaceDelivery.server";
-import { backgroundWorkerAllowed } from "@/server/billing.server";
 
 const POLL_MS = 4_000;
-const HEARTBEAT_MS = 10 * 60_000;
+const HEARTBEAT_MS = 15_000;
 const OWNER_CACHE_MS = 60_000;
 const MAX_CONCURRENT_CAMPAIGNS = 10;
 const SHUTDOWN_GRACE_MS = 25_000;
@@ -65,6 +64,7 @@ class Worker {
   private stopping = false;
   private inFlight = new Map<string, Promise<void>>();
   private nextRunAt = new Map<string, number>();
+  private lastDelaySeconds = new Map<string, number>();
   private seen = new Set<string>();
   private started = new Set<string>();
   private ownerGate = new Map<string, OwnerGate>();
@@ -76,11 +76,27 @@ class Worker {
 
   private get db() { return this.deps.db; }
 
-  async event(userId: string, campaignId: string | null, eventType: string, message: string, metadata: Record<string, unknown> = {}) {
+  async event(userId: string, campaignId: string | null, eventType: string, message: string, _metadata: Record<string, unknown> = {}) {
+    const liveStatus = eventType === "recoverable_error" ? "waiting"
+      : eventType.includes("paused") ? "paused"
+      : eventType.includes("cancelled") ? "stopped"
+      : eventType.includes("completed") ? "completed"
+      : eventType === "worker_disabled" ? "disabled"
+      : eventType === "worker_enabled" || eventType === "worker_restarted" ? "online"
+      : eventType === "campaign_started" || eventType === "batch_completed" ? "sending"
+      : eventType === "batch_claimed" || eventType === "campaign_detected" ? "preparing"
+      : "online";
     try {
-      await this.db.from("workspace_worker_events").insert({ user_id: userId, campaign_id: campaignId, event_type: eventType, message: message.slice(0, 500), metadata });
+      const patch: Record<string, unknown> = {
+        live_status: liveStatus,
+        live_message: message.slice(0, 300),
+        last_seen_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      if (campaignId) patch["active_campaign_id"] = campaignId;
+      await this.db.from("workspace_worker_settings").update(patch).eq("user_id", userId);
     } catch {
-      log("warn", "could not record worker event", { eventType });
+      log("warn", "could not update live worker status", { eventType });
     }
   }
 
@@ -110,7 +126,9 @@ class Worker {
       const last = this.lastHeartbeat.get(row.user_id) ?? 0;
       if (now - last < HEARTBEAT_MS) continue;
       this.lastHeartbeat.set(row.user_id, now);
-      await this.event(row.user_id, null, "worker_heartbeat", "Background Worker is online.", { activeCampaigns: this.inFlight.size });
+      await this.db.from("workspace_worker_settings")
+        .update({ last_seen_at: new Date(now).toISOString(), updated_at: new Date(now).toISOString() })
+        .eq("user_id", row.user_id);
     }
   }
 
@@ -123,8 +141,8 @@ class Worker {
       const { data: setting, error } = await this.db.from("workspace_worker_settings").select("enabled").eq("user_id", userId).maybeSingle();
       if (error) throw error;
       const owner = await loadOwnerContext(this.db, userId);
-      if (!backgroundWorkerAllowed(owner.ent) || owner.ent.backgroundWorker !== true) {
-        gate = { allowed: false, reason: "Background Worker requires the ProMaxx plan.", owner, checkedAt: Date.now() };
+      if (owner.ent.backgroundWorker !== true) {
+        gate = { allowed: false, reason: "Background Worker is not included in the current plan.", owner, checkedAt: Date.now() };
       } else if (setting?.enabled !== true) {
         gate = { allowed: false, reason: "Background Worker is turned off.", owner, checkedAt: Date.now() };
       } else {
@@ -149,6 +167,7 @@ class Worker {
       this.seen.delete(row.id);
       this.started.delete(row.id);
       this.nextRunAt.delete(row.id);
+      this.lastDelaySeconds.delete(row.id);
       const meta = { sent: row.sent_count, total: row.recipient_count };
       if (row.status === "completed") await this.event(row.user_id, row.id, "campaign_completed", "Campaign completed.", meta);
       else if (row.status === "cancelled") await this.event(row.user_id, row.id, "campaign_cancelled", "Campaign cancelled. No further emails will be sent.", meta);
@@ -168,6 +187,14 @@ class Worker {
       for (const campaign of (data ?? []) as WorkerCampaign[]) {
         if (this.stopping) break;
         if (this.inFlight.size >= MAX_CONCURRENT_CAMPAIGNS) break;
+        const configuredDelay = Math.max(1, Math.min(3600, Number(campaign.delay_seconds) || 5));
+        const previousDelay = this.lastDelaySeconds.get(campaign.id);
+        if (previousDelay !== undefined && previousDelay !== configuredDelay) {
+          // A live browser interval change takes effect immediately; do not wait
+          // out the previous interval's stale nextRunAt deadline.
+          this.nextRunAt.set(campaign.id, now);
+        }
+        this.lastDelaySeconds.set(campaign.id, configuredDelay);
         if (this.inFlight.has(campaign.id)) continue;
         if ((this.nextRunAt.get(campaign.id) ?? 0) > now) continue;
         const run = this.step(campaign)
