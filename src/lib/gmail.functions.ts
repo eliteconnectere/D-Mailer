@@ -769,11 +769,15 @@ export const sendGmailMessage = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data, context }): Promise<SendResult> => {
+    let failureStage = "initializing";
+    try {
+    failureStage = "loading_server_dependencies";
     const { createHash } = await import("node:crypto");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const recipientEmail = data.to.trim().toLowerCase();
     let workspaceClaim: { id: string; claim_token: string } | null = null;
     if (data.workspaceCampaignId) {
+      failureStage = "verifying_campaign_and_claiming_recipient";
       const { data: ownedCampaign, error: ownerError } = await (supabaseAdmin as any)
         .from("workspace_campaigns").select("id").eq("id", data.workspaceCampaignId)
         .eq("user_id", context.userId).maybeSingle();
@@ -803,6 +807,7 @@ export const sendGmailMessage = createServerFn({ method: "POST" })
       if (error) throw error;
       await (supabaseAdmin as any).rpc("refresh_workspace_campaign_counts", { p_campaign_id: data.workspaceCampaignId });
     };
+    failureStage = "checking_message_safety";
     // Load trusted, account-owned Rex preferences on the server; never trust client toggles.
     const { data: rexRow } = await (supabaseAdmin as any).from("rex_settings").select("config").eq("user_id", context.userId).maybeSingle();
     const rexConfig = (rexRow?.config ?? {}) as any;
@@ -824,6 +829,7 @@ export const sendGmailMessage = createServerFn({ method: "POST" })
         };
       }
     }
+    failureStage = "checking_duplicate_protection";
     // Permanent Send Protection is available to all plans — no plan gate.
     const bodyHash = createHash("sha256").update(data.body).digest("hex").slice(0, 64);
     const dedupeKey = `${context.userId}:${recipientEmail}:${data.subject}:${bodyHash}`;
@@ -882,7 +888,8 @@ export const sendGmailMessage = createServerFn({ method: "POST" })
         capacityReservationId = null;
       }
       if (allowanceReservationId) {
-        const billing = await import("@/server/billing.server");
+        failureStage = "checking_account_allowance";
+    const billing = await import("@/server/billing.server");
         await billing.releaseSendAllowance(allowanceReservationId);
         allowanceReservationId = null;
       }
@@ -924,6 +931,7 @@ export const sendGmailMessage = createServerFn({ method: "POST" })
     let rows: Awaited<ReturnType<typeof listProfileRows>>;
     let usageMap: Awaited<ReturnType<typeof batchEnsureIdentityUsage>>;
     try {
+      failureStage = "loading_connected_gmail_profiles_and_usage";
       rows = await listProfileRows(context.userId, CONNECTOR_ID);
       usageMap = await batchEnsureIdentityUsage(rows.map((row) => row.email_key));
     } catch (error) {
@@ -960,6 +968,7 @@ export const sendGmailMessage = createServerFn({ method: "POST" })
     const orderedProfiles = [preferred, ...eligible.filter((row) => row.id !== preferred.id)];
     try {
       for (const candidate of orderedProfiles) {
+        failureStage = "reserving_gmail_profile_capacity";
         const reservation = await reserveSendCapacity(candidate.email_key, 1);
         if (reservation.reserved) { preferred = candidate; capacityReservationId = reservation.reservationId; break; }
       }
@@ -978,6 +987,7 @@ export const sendGmailMessage = createServerFn({ method: "POST" })
     let res: Response;
     let token: string;
     try {
+      failureStage = "refreshing_google_access_token";
       const tokenResult = await google.accessTokenFor(decryptKey(preferred));
       token = tokenResult.token;
     } catch (error) {
@@ -988,6 +998,7 @@ export const sendGmailMessage = createServerFn({ method: "POST" })
         message: error instanceof Error ? error.message : undefined, profiles: await listProfileViews(context.userId, CONNECTOR_ID) };
     }
     try {
+      failureStage = "calling_gmail_send_api";
       res = await google.gmailSend(token, rawEmail(data.to, data.subject, data.body));
     } catch (error) {
       if (capacityReservationId) {
@@ -1151,6 +1162,7 @@ export const sendGmailMessage = createServerFn({ method: "POST" })
     if (workspaceClaim) {
       try { const payload = await res.clone().json(); gmailMessageId = typeof payload?.id === "string" ? payload.id : null; } catch {}
     }
+    failureStage = "committing_confirmed_delivery";
     // Commit shared Gmail and account capacity before settling the recipient ledger.
     // If a later ledger write fails, the confirmed external delivery is still charged.
     if (capacityReservationId) { await commitSendCapacity(capacityReservationId); capacityReservationId = null; }
@@ -1166,6 +1178,21 @@ export const sendGmailMessage = createServerFn({ method: "POST" })
       rotated,
       profiles: await listProfileViews(context.userId, CONNECTOR_ID),
     };
+
+    } catch (error) {
+      const e = error && typeof error === "object" ? error as Record<string, unknown> : null;
+      const cause = e?.cause && typeof e.cause === "object" ? e.cause as Record<string, unknown> : null;
+      const message = error instanceof Error ? error.message : String(e?.message ?? cause?.message ?? "");
+      const code = String(e?.code ?? cause?.code ?? "");
+      const details = String(e?.details ?? cause?.details ?? "");
+      const hint = String(e?.hint ?? cause?.hint ?? "");
+      console.error("[D'M Engine] sendGmailMessage handler failed", {
+        stage: failureStage,
+        name: error instanceof Error ? error.name : String(e?.name ?? ""),
+        code, message, details, hint,
+      });
+      throw new Error(`D'M Engine send failed during ${failureStage}${code ? ` [${code}]` : ""}: ${message || details || "The server could not complete the send request."}`);
+    }
   });
 
 export const setGmailTarget = createServerFn({ method: "POST" })
