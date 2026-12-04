@@ -812,9 +812,9 @@ function Workspace() {
   const [workerCounts, setWorkerCounts] = useState<{ total: number; sent: number; pending: number; sending: number; uncertain: number; status: string; lastError: string | null } | null>(null);
   // Delivery tracker is temporary device-local convenience data, not billing data.
   // It expires after 24 hours without activity in this workspace.
-  const emptyWorkerCounts = { total: 0, sent: 0, pending: 0, sending: 0, uncertain: 0, status: "idle", lastError: null as string | null };
   useEffect(() => {
     if (!uid) return;
+    const emptyWorkerCounts = { total: 0, sent: 0, pending: 0, sending: 0, uncertain: 0, status: "idle", lastError: null as string | null };
     const countsKey = `dm-worker-counts:${uid}`;
     const activityKey = `dm-worker-last-active:${uid}`;
     try {
