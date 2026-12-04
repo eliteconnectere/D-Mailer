@@ -150,6 +150,8 @@ function mapPlanId(p: string): PlanId | null {
 export function upgradeOptions(current: string, only?: Array<PlanId | string>): PlanId[] {
   const all = Object.keys(PRICES) as PlanId[];
   const cur = mapPlanId(current) ?? (current as PlanId);
+  // Company owners and invited Company Admins already inherit ProMaxx.
+  if (current === "company") return [];
   const byPlan =
     cur === "starter"
       ? (["standard", "premium", "promaxx"] as PlanId[])
