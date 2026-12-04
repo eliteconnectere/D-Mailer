@@ -810,6 +810,18 @@ function Workspace() {
   const [workerStatus, setWorkerStatus] = useState<BackgroundWorkerStatus | null>(null);
   const [workerBusy, setWorkerBusy] = useState(false);
   const [workerCounts, setWorkerCounts] = useState<{ total: number; sent: number; pending: number; sending: number; uncertain: number; status: string; lastError: string | null } | null>(null);
+  // Keep the last delivery totals available after a campaign finishes or the app reloads.
+  useEffect(() => {
+    if (!uid) return;
+    try {
+      const saved = localStorage.getItem(`dm-worker-counts:${uid}`);
+      if (saved) setWorkerCounts((current) => current ?? JSON.parse(saved));
+    } catch { /* ignore invalid local tracker data */ }
+  }, [uid]);
+  useEffect(() => {
+    if (!uid || !workerCounts) return;
+    try { localStorage.setItem(`dm-worker-counts:${uid}`, JSON.stringify(workerCounts)); } catch {}
+  }, [uid, workerCounts]);
   const workerMode = Boolean(entitlements?.backgroundWorker && workerStatus?.enabled);
   const workerModeRef = useRef(workerMode);
   workerModeRef.current = workerMode;
@@ -4679,7 +4691,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                             {workerStatus?.runningCampaigns ?? 0}
                           </div>
                         </div>
-                        {workerDriven && workerCounts && (
+                        {workerCounts && (
                           <div className="mt-3 rounded-xl bg-background/70 p-2.5 text-[11px] text-ink-soft">
                             <span className="block font-semibold text-ink">Email delivery tracker · current campaign</span>
                             <span className="mt-1 block text-ink"><strong>{workerCounts.sent}</strong> confirmed sent of <strong>{workerCounts.total}</strong> total</span>
