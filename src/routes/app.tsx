@@ -1252,7 +1252,7 @@ function Workspace() {
     (msg: string, kind?: NotificationKind) => {
       // Activity history and alerts are independent controls: disabling history
       // must not silently disable campaign sounds or phone notifications.
-      if (settings.activityRecording) setNotes((n) => [msg, ...n].slice(0, 40));
+      if (settings.activityRecording) setNotes((n) => [msg, ...n].slice(0, 10));
 
       // Persist a privacy-minimised event signal for Rex's live operations feed.
       // Do not store message bodies, recipient addresses, tokens, or raw provider errors.
@@ -1279,7 +1279,7 @@ function Workspace() {
   );
 
   useEffect(() => {
-    if (planAlert) setNotes((n) => (n[0] === planAlert ? n : [planAlert, ...n].slice(0, 40)));
+    if (planAlert) setNotes((n) => (n[0] === planAlert ? n : [planAlert, ...n].slice(0, 10)));
     if (planAlert) {
       playSound("warning", settings.sounds !== false);
       vibrate([55, 45, 55], settings.vibration !== false);
@@ -1544,7 +1544,7 @@ function Workspace() {
         if (snapshot.scope) setScope(snapshot.scope === 50 ? 1000 : snapshot.scope);
         if (snapshot.defaultScope) setDefaultScope(snapshot.defaultScope === 50 ? 1000 : snapshot.defaultScope);
         if (snapshot.planner) setPlanner(snapshot.planner);
-        if (snapshot.notes?.length) setNotes(snapshot.notes);
+        if (snapshot.notes?.length) setNotes(snapshot.notes.slice(0, 10));
         if (snapshot.smartFillHistory) setSmartFillHistory(snapshot.smartFillHistory);
         if (snapshot.activeProfileId) setActiveProfileId(snapshot.activeProfileId);
         if (typeof snapshot.cleanupHandled === "boolean") setCleanupHandled(snapshot.cleanupHandled);
