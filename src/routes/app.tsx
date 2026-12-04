@@ -2462,20 +2462,28 @@ function removeCategory(kind: "duplicate" | "risky") {
   },
         });
       } catch (error) {
-        console.error(error);
+        console.error("[D'M Engine] Gmail send request failed before a confirmed result:", error);
         // Unknown outcome: keep the address locked so it is never sent twice.
         sendLockRef.current = false;
         if (!cancelled) {
-          setOffline(typeof navigator !== "undefined" && !navigator.onLine);
+          const browserOffline = typeof navigator !== "undefined" && !navigator.onLine;
+          setOffline(browserOffline);
           if (uid) {
             try { localStorage.setItem(campaignResumeKey(uid), "1"); } catch {}
           }
           setEngine("paused");
           setScout(false);
           finishCampaignRun("paused", true);
-          const message = "Campaign paused — the connection dropped. Your queue is safe; resume when ready.";
+          const detail = error instanceof Error
+            ? error.message
+            : typeof error === "string"
+              ? error
+              : "The server request failed without returning an error message.";
+          const message = browserOffline
+            ? "Campaign paused — this device is offline. Your queue is safe; reconnect and resume."
+            : `Campaign paused — the send request failed: ${detail.slice(0, 280)}. Your queue is safe; no successful delivery was confirmed.`;
           log(message, "campaignPaused");
-          toast.error(message);
+          toast.error(message, { duration: 12_000 });
         }
         return;
       }
