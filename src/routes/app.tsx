@@ -3325,7 +3325,7 @@ function removeCategory(kind: "duplicate" | "risky") {
     if (!campaignId || !workerDrivenRef.current || !active || !["running", "paused"].includes(active.status)) return;
     try {
       const result = await updateWorkspaceCampaignDelay({ data: { campaignId, delaySeconds: next } });
-      setWorkerStatus((current) => current?.activeCampaign?.id === campaignId
+      setWorkerStatus((current) => current?.activeCampaign && current.activeCampaign.id === campaignId
         ? { ...current, activeCampaign: { ...current.activeCampaign, delaySeconds: result.delaySeconds } }
         : current);
       toast.success(`Campaign interval updated to ${result.delaySeconds} seconds.`);
@@ -4817,7 +4817,13 @@ function removeCategory(kind: "duplicate" | "risky") {
                             <p className="mt-2 text-[10px] text-ink-soft">Live cloud campaign. Change the interval here or in the campaign pace controls; the worker applies the new pace without creating another campaign.</p>
                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
                               {[3, 4, 5, 6, 7, 8].map((seconds) => (
-                                <button key={seconds} type="button" onClick={() => void changeCampaignDelay(seconds)}
+                                <button key={seconds} type="button" onClick={() => {
+                                    if ((seconds === 3 || seconds === 4) && !premium && !entitlements?.communityPromo) {
+                                      askUpgrade("3s and 4s delays require Premium or D'Mailer ProMaxx.");
+                                      return;
+                                    }
+                                    void changeCampaignDelay(seconds);
+                                  }}
                                   className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${workerStatus.activeCampaign?.delaySeconds === seconds ? "border-brand bg-brand text-white" : "border-line text-ink"}`}>
                                   {seconds}s
                                 </button>
