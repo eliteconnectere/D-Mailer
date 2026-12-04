@@ -60,7 +60,7 @@ export const PLANS: Record<
     name: "Elite Studio ProMaxx",
     normal: 5000,
     promo: 4500,
-    profiles: 75,
+    profiles: 50,
     allowance: 300_000,
     customization: true,
   },
