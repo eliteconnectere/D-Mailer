@@ -28,6 +28,7 @@ import {
   pauseWorkspaceCampaign,
   resumeWorkspaceCampaign,
   startWorkspaceCampaign,
+  updateWorkspaceCampaignDelay,
 } from "@/lib/workspace-campaign.functions";
 import { getBackgroundWorkerStatus, setBackgroundWorkerEnabled, type BackgroundWorkerStatus } from "@/lib/worker.functions";
 import { recordWorkspaceEvent } from "@/lib/rex.operator.functions";
@@ -3289,7 +3290,7 @@ function removeCategory(kind: "duplicate" | "risky") {
   // Background Worker status (server-verified paid-plan entitlement + toggle).
   const refreshWorkerStatus = useCallback(async () => {
     try {
-      const status = await getBackgroundWorkerStatus({ data: { limit: 40 } });
+      const status = await getBackgroundWorkerStatus({ data: {} });
       setWorkerStatus(status);
       // Recover the campaign from the cloud ledger; localStorage is only a convenience,
       // never the authority for whether a worker campaign exists.
@@ -3309,12 +3310,31 @@ function removeCategory(kind: "duplicate" | "risky") {
   useEffect(() => {
     if (!signedIn || !uid || menuView !== "backgroundWorker" || panel !== "menu") return;
     void refreshWorkerStatus();
-    const timer = window.setInterval(() => { void refreshWorkerStatus(); }, 10_000);
-    const channel = supabase.channel(`worker-events-${uid}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "workspace_worker_events", filter: `user_id=eq.${uid}` }, () => { void refreshWorkerStatus(); })
-      .subscribe();
-    return () => { window.clearInterval(timer); void supabase.removeChannel(channel); };
+    const timer = window.setInterval(() => { void refreshWorkerStatus(); }, 3_000);
+    return () => { window.clearInterval(timer); };
   }, [signedIn, uid, menuView, panel, refreshWorkerStatus]);
+
+  async function changeCampaignDelay(seconds: number) {
+    const next = Math.max(1, Math.min(3600, Math.floor(seconds)));
+    const previous = delay;
+    setDelay(next);
+    delayRef.current = next;
+    persistWorkspaceNow();
+    const active = workerStatus?.activeCampaign;
+    const campaignId = active?.id ?? persistentWorkspaceCampaignIdRef.current;
+    if (!campaignId || !workerDrivenRef.current || !active || !["running", "paused"].includes(active.status)) return;
+    try {
+      const result = await updateWorkspaceCampaignDelay({ data: { campaignId, delaySeconds: next } });
+      setWorkerStatus((current) => current?.activeCampaign?.id === campaignId
+        ? { ...current, activeCampaign: { ...current.activeCampaign, delaySeconds: result.delaySeconds } }
+        : current);
+      toast.success(`Campaign interval updated to ${result.delaySeconds} seconds.`);
+    } catch (error) {
+      setDelay(previous);
+      delayRef.current = previous;
+      toast.error(error instanceof Error ? error.message : "Could not update the cloud campaign interval.");
+    }
+  }
 
   // Rehydrate a worker-driven campaign after reload so this tab only monitors it.
   useEffect(() => {
@@ -4770,8 +4790,9 @@ function removeCategory(kind: "duplicate" | "risky") {
                         )}
                         <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-ink-soft">
                           <div className="rounded-xl bg-background/70 p-2.5">
-                            <span className="block font-semibold text-ink">Last worker activity</span>
-                            {workerStatus?.lastSeenAt ? new Date(workerStatus.lastSeenAt).toLocaleString() : "No activity recorded yet"}
+                            <span className="block font-semibold text-ink">Worker connection</span>
+                            <span className="capitalize">{workerStatus?.liveStatus ?? "unknown"}</span>
+                            <span className="block text-[10px]">{workerStatus?.lastSeenAt ? `Updated ${new Date(workerStatus.lastSeenAt).toLocaleTimeString()}` : "Waiting for worker heartbeat"}</span>
                           </div>
                           <div className="rounded-xl bg-background/70 p-2.5">
                             <span className="block font-semibold text-ink">Running campaigns</span>
@@ -4793,7 +4814,15 @@ function removeCategory(kind: "duplicate" | "risky") {
                               <div className="rounded-lg bg-soft/60 p-2"><strong className="block text-[15px] text-ink">{Math.max(0, workerStatus.activeCampaign.recipientCount-workerStatus.activeCampaign.sentCount)}</strong><span className="text-[9px] text-ink-soft">Remaining</span></div>
                               <div className="rounded-lg bg-soft/60 p-2"><strong className="block text-[15px] text-ink">{workerStatus.activeCampaign.delaySeconds}s</strong><span className="text-[9px] text-ink-soft">Send interval</span></div>
                             </div>
-                            <p className="mt-2 text-[10px] text-ink-soft">This campaign is tracked from the cloud. Its sending interval is controlled by the campaign settings, not this screen's refresh timer.</p>
+                            <p className="mt-2 text-[10px] text-ink-soft">Live cloud campaign. Change the interval here or in the campaign pace controls; the worker applies the new pace without creating another campaign.</p>
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              {[3, 4, 5, 6, 7, 8].map((seconds) => (
+                                <button key={seconds} type="button" onClick={() => void changeCampaignDelay(seconds)}
+                                  className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${workerStatus.activeCampaign?.delaySeconds === seconds ? "border-brand bg-brand text-white" : "border-line text-ink"}`}>
+                                  {seconds}s
+                                </button>
+                              ))}
+                            </div>
                             <div className="mt-3 grid grid-cols-2 gap-2">
                               {workerStatus.activeCampaign.status === "running" ? (
                                 <button type="button" onClick={() => pauseCampaign()} className="min-h-10 rounded-lg border border-line px-3 text-[11px] font-semibold text-ink">Pause campaign</button>
@@ -4814,25 +4843,14 @@ function removeCategory(kind: "duplicate" | "risky") {
                         )}
                         <p className="mt-2 text-[10.5px] leading-relaxed text-ink-soft">The delivery tracker is saved on this device/browser and clears after 24 hours without activity. Your campaign, recipient and billing records remain stored online.</p>
                       </div>
-                      <div className="mx-auto max-w-2xl">
-                        <div className="flex items-center justify-between px-1 pb-1.5">
-                          <span className="label-caps">Worker activity</span>
+                      <div className="mx-auto max-w-2xl rounded-xl border border-line bg-background/70 p-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="label-caps">Live worker update</span>
                           <button type="button" onClick={() => void refreshWorkerStatus()} className="min-h-9 text-[11px] font-semibold text-brand">Refresh</button>
                         </div>
-                        <div className="divide-y divide-line rounded-2xl border border-line">
-                          {(workerStatus?.events ?? []).length === 0 && (
-                            <p className="px-3 py-3 text-[12px] text-ink-soft">No worker activity yet. Events appear here as soon as the worker starts, picks up a campaign, sends a batch, or pauses.</p>
-                          )}
-                          {(workerStatus?.events ?? []).map((event) => (
-                            <div key={event.id} className="flex items-start gap-2 px-3 py-2.5">
-                              <span className={`mt-1 size-2 shrink-0 rounded-full ${event.eventType === "recoverable_error" ? "bg-amber-500" : event.eventType.includes("paused") || event.eventType.includes("cancelled") || event.eventType === "worker_disabled" ? "bg-brand" : "bg-emerald-600"}`} />
-                              <span className="min-w-0 flex-1">
-                                <span className="block text-[12px] leading-snug text-ink">{event.message}</span>
-                                <span className="block text-[10px] text-ink-soft">{new Date(event.createdAt).toLocaleString()} · {event.eventType.replace(/_/g, " ")}</span>
-                              </span>
-                            </div>
-                          ))}
-                        </div>
+                        <p className="mt-1.5 text-[12px] font-semibold capitalize text-ink">{workerStatus?.liveStatus?.replace(/_/g, " ") ?? "Connecting"}</p>
+                        <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">{workerStatus?.liveMessage ?? "Waiting for the Railway worker to report its current state."}</p>
+                        <p className="mt-2 text-[10px] text-ink-soft">This shows the worker's current state, not a saved activity history. Campaign history and confirmed email records remain in their existing sections.</p>
                       </div>
                     </div>
                   </div>
@@ -5685,7 +5703,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                           ? askUpgrade(
                               "3s and 4s delays require Premium or D'Mailer ProMaxx.",
                             )
-                          : setDelay(d)
+                          : void changeCampaignDelay(d)
                       }
                       className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-semibold transition-colors ${
                         delay === d
