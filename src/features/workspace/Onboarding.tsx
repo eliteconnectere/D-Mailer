@@ -22,7 +22,7 @@ const TERMS_SUMMARY = [
   ],
   [
     "3. D'M Engine",
-    "D'M Engine delivers messages from the Google accounts you authorise. You may connect multiple Gmail sending profiles (based on your plan, up to 75). Each connected address carries its own randomised daily allowance of between 360 and 420 messages.",
+    "D'M Engine delivers messages from the Google accounts you authorise. You may connect multiple Gmail sending profiles (based on your plan, up to 50). Each connected address carries its own randomised daily allowance of between 360 and 420 messages.",
   ],
   [
     "4. Sending limits",
