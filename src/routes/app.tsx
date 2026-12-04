@@ -2462,28 +2462,51 @@ function removeCategory(kind: "duplicate" | "risky") {
   },
         });
       } catch (error) {
-        console.error("[D'M Engine] Gmail send request failed before a confirmed result:", error);
-        // Unknown outcome: keep the address locked so it is never sent twice.
+        const errorObject = error && typeof error === "object" ? error as Record<string, unknown> : null;
+        const nestedCause = errorObject?.cause && typeof errorObject.cause === "object"
+          ? errorObject.cause as Record<string, unknown>
+          : null;
+        const errorName = error instanceof Error ? error.name : String(errorObject?.name ?? "");
+        const errorMessage = error instanceof Error
+          ? error.message
+          : String(errorObject?.message ?? errorObject?.errorMessage ?? nestedCause?.message ?? "");
+        const errorCode = String(errorObject?.code ?? nestedCause?.code ?? "");
+        const errorStatus = String(errorObject?.status ?? errorObject?.statusCode ?? "");
+        const errorStatusText = String(errorObject?.statusText ?? "");
+        const diagnostic = [errorName, errorCode, errorStatus && `HTTP ${errorStatus}`, errorStatusText, errorMessage]
+          .filter(Boolean).join(" — ");
+        console.error("[D'M Engine] Gmail send request failed before a confirmed result:", {
+          name: errorName || undefined,
+          code: errorCode || undefined,
+          status: errorStatus || undefined,
+          statusText: errorStatusText || undefined,
+          message: errorMessage || undefined,
+        });
+        // Unknown outcome: keep this recipient locked. Do not auto-retry a
+        // server-side failure on every focus event; manual resume remains available.
         sendLockRef.current = false;
         if (!cancelled) {
           const browserOffline = typeof navigator !== "undefined" && !navigator.onLine;
           setOffline(browserOffline);
           if (uid) {
-            try { localStorage.setItem(campaignResumeKey(uid), "1"); } catch {}
+            try {
+              if (browserOffline) localStorage.setItem(campaignResumeKey(uid), "1");
+              else localStorage.removeItem(campaignResumeKey(uid));
+            } catch {}
           }
+          if (!browserOffline) setAutoResumePending(false);
+          setNextInSec(null);
           setEngine("paused");
           setScout(false);
           finishCampaignRun("paused", true);
-          const detail = error instanceof Error
-            ? error.message
-            : typeof error === "string"
-              ? error
-              : "The server request failed without returning an error message.";
+          const detail = diagnostic || (error == null
+            ? "The server request returned no error details."
+            : `An unclassified ${typeof error} error was returned.`);
           const message = browserOffline
             ? "Campaign paused — this device is offline. Your queue is safe; reconnect and resume."
-            : `Campaign paused — the send request failed: ${detail.slice(0, 280)}. Your queue is safe; no successful delivery was confirmed.`;
+            : `Campaign paused — the send request failed: ${detail.slice(0, 360)}. Your queue is safe; no successful delivery was confirmed. Resume manually after checking the error.`;
           log(message, "campaignPaused");
-          toast.error(message, { duration: 12_000 });
+          toast.error(message, { duration: 15_000 });
         }
         return;
       }
