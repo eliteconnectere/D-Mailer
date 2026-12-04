@@ -3305,7 +3305,7 @@ function removeCategory(kind: "duplicate" | "risky") {
           setEngine("sending"); setScout(true);
         } else if (status === "paused" && engineRef.current === "sending") {
           setEngine("paused"); setScout(false); finishCampaignRun("paused", true);
-          log(state.campaign.last_error ? `Background Worker paused the campaign: ${state.campaign.last_error}` : "Campaign paused. Unsent recipients are kept.", "campaignPaused");
+          toast.info(state.campaign.last_error ? `Background Worker paused the campaign: ${state.campaign.last_error}` : "Campaign paused. Unsent recipients are kept.");
         } else if (status === "completed" || status === "cancelled") {
           setWorkerDriven(false);
           workerDrivenRef.current = false;
@@ -3313,7 +3313,7 @@ function removeCategory(kind: "duplicate" | "risky") {
           if (engineRef.current !== "idle") {
             setEngine("idle"); setScout(false);
             finishCampaignRun(status === "completed" ? "completed" : "stopped");
-            if (status === "completed") log(`Campaign completed on the Background Worker — ${state.sent} confirmed sent${state.uncertain ? `, ${state.uncertain} need review` : ""}.`, "campaignCompleted");
+            if (status === "completed") toast.success(`Background campaign completed: ${state.sent} emails confirmed sent${state.uncertain ? `; ${state.uncertain} need review` : ""}.`);
           }
         }
       } catch { /* transient; next poll retries */ }
@@ -4648,7 +4648,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                           }`}>{!entitlements?.backgroundWorker ? "ProMaxx" : workerStatus?.enabled ? "Active" : "Off"}</span>
                         </div>
                         <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
-                          When on, D'M Engine and Multi-Recipient campaigns are delivered by D'Mailer's server. You can close the app or lock your phone and sending continues at your chosen delay. Pause and Cancel still work instantly from here, and nothing is ever sent twice.
+                          Turn it on whenever you want the server worker ready. It does not start a campaign by itself: press Execute in D'M Engine or Multi-Recipient while online to hand the campaign over. After handoff, the server starts processing it straight away and keeps sending at your chosen delay even if you close the app, go offline, or turn off your phone. Pause, Resume and Cancel continue to control that same campaign from your workspace.
                         </p>
                         {entitlements?.backgroundWorker ? (
                           <button
@@ -4681,8 +4681,9 @@ function removeCategory(kind: "duplicate" | "risky") {
                         </div>
                         {workerDriven && workerCounts && (
                           <div className="mt-3 rounded-xl bg-background/70 p-2.5 text-[11px] text-ink-soft">
-                            <span className="block font-semibold text-ink">Current campaign</span>
-                            {workerCounts.sent} sent · {workerCounts.pending} pending · {workerCounts.sending} sending · {workerCounts.uncertain} need review
+                            <span className="block font-semibold text-ink">Email delivery tracker · current campaign</span>
+                            <span className="mt-1 block text-ink"><strong>{workerCounts.sent}</strong> confirmed sent of <strong>{workerCounts.total}</strong> total</span>
+                            <span className="mt-0.5 block">{workerCounts.pending} pending · {workerCounts.sending} in progress · {workerCounts.uncertain} need review</span>
                             {workerCounts.lastError && <span className="mt-1 block text-brand">{workerCounts.lastError}</span>}
                           </div>
                         )}
