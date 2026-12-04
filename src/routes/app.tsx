@@ -3322,7 +3322,7 @@ function removeCategory(kind: "duplicate" | "risky") {
     persistWorkspaceNow();
     const active = workerStatus?.activeCampaign;
     const campaignId = active?.id ?? persistentWorkspaceCampaignIdRef.current;
-    if (!campaignId || !workerDrivenRef.current || !active || !["running", "paused"].includes(active.status)) return;
+    if (!campaignId || !workerDrivenRef.current) return;
     try {
       const result = await updateWorkspaceCampaignDelay({ data: { campaignId, delaySeconds: next } });
       setWorkerStatus((current) => current?.activeCampaign && current.activeCampaign.id === campaignId
