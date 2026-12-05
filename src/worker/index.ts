@@ -196,10 +196,11 @@ class Worker {
           // quota/rate-limit recovery wait just because the user changed pace.
           const lastStartedAt = this.lastDeliveryStartedAt.get(campaign.id);
           const scheduledAt = this.nextRunAt.get(campaign.id);
-          const previousPaceDeadline = lastStartedAt === undefined ? undefined : lastStartedAt + previousDelay * 1000;
-          if (previousPaceDeadline !== undefined && scheduledAt !== undefined &&
-              Math.abs(scheduledAt - previousPaceDeadline) < 1000) {
-            this.nextRunAt.set(campaign.id, Math.max(now, lastStartedAt + configuredDelay * 1000));
+          if (lastStartedAt !== undefined && scheduledAt !== undefined) {
+            const previousPaceDeadline = lastStartedAt + previousDelay * 1000;
+            if (Math.abs(scheduledAt - previousPaceDeadline) < 1000) {
+              this.nextRunAt.set(campaign.id, Math.max(now, lastStartedAt + configuredDelay * 1000));
+            }
           }
         }
         this.lastDelaySeconds.set(campaign.id, configuredDelay);
