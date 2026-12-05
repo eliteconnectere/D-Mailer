@@ -127,10 +127,10 @@ export const createOrResumeWorkspaceCampaign = createServerFn({ method: "POST" }
     const hash = createHash("sha256")
       .update(JSON.stringify({ instanceKey, subject, body, recipients: canonicalRecipients }))
       .digest("hex");
-    const delay = Math.floor(Number(input.delaySeconds ?? 5));
+    const delay = Math.floor(Number(input.delaySeconds ?? 3));
     return {
       recipients, subject, body, campaignHash: hash, campaignId: input.campaignId ?? null, mode,
-      delaySeconds: Number.isFinite(delay) ? Math.max(1, Math.min(3600, delay)) : 5,
+      delaySeconds: Number.isFinite(delay) ? Math.max(3, Math.min(8, delay)) : 3,
       groupVisibility: input.groupVisibility === "cc" ? "cc" as const : "bcc" as const,
       permanentSendProtection: input.permanentSendProtection !== false,
       preferredProfileId: typeof input.preferredProfileId === "string" && input.preferredProfileId ? input.preferredProfileId : null,
@@ -264,8 +264,8 @@ export const updateWorkspaceCampaignDelay = createServerFn({ method: "POST" })
   .inputValidator((input: { campaignId: string; delaySeconds: number }) => {
     if (!input?.campaignId) throw new Error("Campaign ID is required.");
     const delaySeconds = Math.floor(Number(input.delaySeconds));
-    if (!Number.isFinite(delaySeconds) || delaySeconds < 1 || delaySeconds > 3600) {
-      throw new Error("The sending interval must be between 1 and 3600 seconds.");
+    if (!Number.isFinite(delaySeconds) || delaySeconds < 3 || delaySeconds > 8) {
+      throw new Error("The sending pace must be between 3 and 8 seconds.");
     }
     return { campaignId: input.campaignId, delaySeconds };
   })
