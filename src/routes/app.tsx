@@ -7393,7 +7393,7 @@ onExecuteCurrentCampaign={async () => {
           Created by The Bloodline&#128175;
         </p>
         <p className="mt-1 text-[13px] font-semibold text-brand">
-          Version 9.5
+          Version 9.6
         </p>
       </footer>
     </div>
