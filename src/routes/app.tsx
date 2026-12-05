@@ -4103,8 +4103,8 @@ function removeCategory(kind: "duplicate" | "risky") {
               onClick={() => setPanel("none")}
               className="fixed inset-0 z-10 cursor-default bg-ink/5"
             />
-            <div className="pointer-events-none fixed inset-0 z-50 mx-auto max-w-none px-0">
-              <div data-ec-menu-scroll="true" className="pointer-events-auto h-[100dvh] max-h-[100dvh] w-full overflow-y-auto overscroll-contain bg-white animate-fade-in">
+            <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center px-3 py-4">
+              <div data-ec-menu-scroll="true" className="pointer-events-auto flex max-h-[84dvh] w-full max-w-[440px] flex-col overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white shadow-2xl animate-fade-in">
                                 {menuView === "root" && (
                   <div className="animate-fade-in">
                     <div className="flex min-h-14 items-center justify-between border-b border-line px-4 py-3">
