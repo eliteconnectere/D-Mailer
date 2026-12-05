@@ -252,7 +252,7 @@ export const sendGmailGroup = createServerFn({ method: "POST" })
       throw new Error("Group recipients must be valid, unique email addresses.");
     return { campaignId: input.campaignId, recipients, subject: String(input.subject ?? "").slice(0, 500),
       body: String(input.body ?? "").slice(0, 20000), visibility: input.visibility === "cc" ? "cc" as const : "bcc" as const, permanentSendProtection: input.permanentSendProtection === true,
-      paceSeconds: Math.max(1, Math.min(60, Math.floor(Number(input.paceSeconds ?? 3)))) };
+      paceSeconds: Math.max(3, Math.min(8, Math.floor(Number(input.paceSeconds ?? 3)))) };
   })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
