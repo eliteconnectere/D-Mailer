@@ -671,7 +671,7 @@ function Workspace() {
     setAutoResumeEnabled(enabled);
     if (uid) writeAutoResumePreference(uid, enabled);
   }
-  const [delay, setDelay] = useState(5);
+  const [delay, setDelay] = useState(3);
   const [nextInSec, setNextInSec] = useState<number | null>(null);
   const permanentSendProtection = true; // always on — no toggle
   const [showProtectionDetails, setShowProtectionDetails] = useState(false);
@@ -810,6 +810,7 @@ function Workspace() {
   // Railway Background Worker (all paid plans). Entitlement and toggle are server-verified.
   const [workerStatus, setWorkerStatus] = useState<BackgroundWorkerStatus | null>(null);
   const [workerBusy, setWorkerBusy] = useState(false);
+  const [workerPreviewOpen, setWorkerPreviewOpen] = useState(false);
   const [workerCounts, setWorkerCounts] = useState<{ total: number; sent: number; pending: number; sending: number; uncertain: number; status: string; lastError: string | null } | null>(null);
   // Delivery tracker is temporary device-local convenience data, not billing data.
   // It expires after 24 hours without activity in this workspace.
@@ -1585,7 +1586,7 @@ function Workspace() {
         }
         if (snapshot.sentRecipientEmails) { const history = snapshot.sentRecipientEmails.map((email) => email.trim().toLowerCase()).filter(Boolean); sentRecipientEmailsRef.current = new Set(history); setSentRecipientEmails(history); }
         if (snapshot.genTab) setGenTab(snapshot.genTab as "all" | "sent" | "pending");
-        if (snapshot.delay) setDelay(snapshot.delay >= 3 && snapshot.delay <= 8 ? snapshot.delay : 5);
+        if (snapshot.delay) setDelay(snapshot.delay >= 3 && snapshot.delay <= 8 ? snapshot.delay : 3);
         if (snapshot.from) setFrom(snapshot.from);
         if (snapshot.to) setTo(snapshot.to === 50 ? 1000 : snapshot.to);
         if (snapshot.scope) setScope(snapshot.scope === 50 ? 1000 : snapshot.scope);
@@ -2800,15 +2801,16 @@ function removeCategory(kind: "duplicate" | "risky") {
       }
       sendLockRef.current = true;
       setNextInSec(0);
+      const batchStartedAt = performance.now();
       try {
-        const result = await sendGmailGroup({ data: {
+        const result = await sendGmailGroup({
           campaignId: persistentWorkspaceCampaignIdRef.current ?? "",
           recipients: batch.map((row) => row.email),
           subject: first.subject,
           body: first.body,
           visibility: settings.groupVisibility ?? "bcc",
           permanentSendProtection,
-          paceSeconds: delay,
+          paceSeconds: Math.max(3, Math.min(8, delayRef.current)),
         } });
         sendLockRef.current = false;
         if (cancelled) return;
@@ -2874,7 +2876,13 @@ function removeCategory(kind: "duplicate" | "risky") {
           return;
         }
         if (pendingRows.length > batch.length) {
-          window.setTimeout(() => { if (!cancelled) void runGroup(); }, Math.max(1, Math.min(3600, delay)) * 1000);
+          const scheduleNextBatch = () => {
+            if (cancelled) return;
+            const dueIn = batchStartedAt + delayRef.current * 1000 - performance.now();
+            if (dueIn <= 0) { void runGroup(); return; }
+            window.setTimeout(scheduleNextBatch, Math.min(dueIn, 100));
+          };
+          scheduleNextBatch();
         } else {
           setEngine("idle"); setScout(false); finishCampaignRun("completed");
           toast.success("Multi-Recipient campaign completed.");
@@ -2890,7 +2898,7 @@ function removeCategory(kind: "duplicate" | "risky") {
     };
     void runGroup();
     return () => { cancelled = true; };
-  }, [mode, engine, scout, from, to, settings.groupVisibility, delay, workerDriven]);
+  }, [mode, engine, scout, from, to, settings.groupVisibility, workerDriven]);
 
   function importRecipientsIntoWorkspace(rawFile: string, sourceName = "Imported list", autoValidate = false): boolean {
     if (engine === "sending" || engine === "paused") {
@@ -3308,14 +3316,14 @@ function removeCategory(kind: "duplicate" | "risky") {
     void refreshWorkerStatus();
   }, [signedIn, uid, entitlements?.backgroundWorker, refreshWorkerStatus]);
   useEffect(() => {
-    if (!signedIn || !uid || menuView !== "backgroundWorker" || panel !== "menu") return;
+    if (!signedIn || !uid || (!workerPreviewOpen && (menuView !== "backgroundWorker" || panel !== "menu"))) return;
     void refreshWorkerStatus();
     const timer = window.setInterval(() => { void refreshWorkerStatus(); }, 3_000);
     return () => { window.clearInterval(timer); };
-  }, [signedIn, uid, menuView, panel, refreshWorkerStatus]);
+  }, [signedIn, uid, menuView, panel, workerPreviewOpen, refreshWorkerStatus]);
 
   async function changeCampaignDelay(seconds: number) {
-    const next = Math.max(1, Math.min(3600, Math.floor(seconds)));
+    const next = Math.max(3, Math.min(8, Math.floor(seconds)));
     const previous = delay;
     setDelay(next);
     delayRef.current = next;
@@ -6526,8 +6534,7 @@ function removeCategory(kind: "duplicate" | "risky") {
               {delay >= 8 ? "8-second delay is the maximum available pace" : "Before you start this campaign"}
             </h3>
             <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-soft">
-We recommend a <b className="text-ink">5-second delay</b> between emails. Choose from 3–8 seconds because Gmail response time can vary, and avoid sending too quickly because it can make your Gmail account look automated and
-              Google can restrict it or lower its reputation, sending future emails to spam.
+The default pace is <b className="text-ink">3 seconds</b> between send starts. Choose from 3–8 seconds; the Background Worker follows the same selected pace as the browser.
             </p>
             <p className="mt-1.5 text-[12px] text-ink">Current delay: <b>{delay}s</b></p>
             <a href="/learn-more#pacing-delay" target="_blank" rel="noreferrer" className="mt-1 inline-block text-[12px] font-semibold text-brand underline">
@@ -6575,6 +6582,107 @@ setDelay(3);
         )}
         <PromoChip isFreeUser={Boolean(entitlements?.promoActive)} promoEndsAt={entitlements?.promoEndsAt} />
       </div>
+      {signedIn && entitlements?.backgroundWorker && (workerStatus?.enabled || workerStatus?.activeCampaign) && (
+        <button
+          type="button"
+          aria-label="Open Background Worker live campaign preview"
+          onClick={() => { setWorkerPreviewOpen(true); void refreshWorkerStatus(); }}
+          className="fixed bottom-24 left-3 z-[56] flex items-center gap-2 rounded-full border border-brand/30 bg-background/95 p-2 pr-3 shadow-[0_8px_28px_rgba(11,47,91,0.22)] backdrop-blur"
+        >
+          <span className="relative">
+            <FeatureAvatar label="Background Worker" size={44} className="rounded-full" />
+            <span className={`absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-background ${workerStatus?.activeCampaign?.status === "running" ? "bg-emerald-500" : workerStatus?.enabled ? "bg-brand" : "bg-amber-500"}`} />
+          </span>
+          <span className="text-left">
+            <span className="block text-[11px] font-bold text-ink">Background Worker</span>
+            <span className="block text-[9px] capitalize text-ink-soft">{workerStatus?.activeCampaign?.status ?? (workerStatus?.enabled ? "Online · waiting" : "Paused")}</span>
+          </span>
+        </button>
+      )}
+      {workerPreviewOpen && (
+        <div
+          className="fixed inset-0 z-[95] flex items-stretch justify-center bg-ink/65 sm:items-center sm:p-5"
+          role="presentation"
+          onClick={() => setWorkerPreviewOpen(false)}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label="Background Worker live campaign preview"
+            className="flex h-full w-full max-w-2xl flex-col overflow-y-auto bg-background shadow-2xl sm:h-auto sm:max-h-[92vh] sm:rounded-3xl sm:border sm:border-brand/25"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <FeatureAvatar label="Background Worker" size={44} />
+                <div className="min-w-0">
+                  <h2 className="text-[17px] font-bold text-ink">Background Worker</h2>
+                  <p className="text-[11px] text-ink-soft">Live cloud campaign preview</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setWorkerPreviewOpen(false)} className="min-h-10 rounded-full border border-line px-4 text-[12px] font-semibold text-ink">Close</button>
+            </header>
+            <div className="flex-1 space-y-4 p-4 sm:p-6">
+              <div className="rounded-2xl border border-brand/25 bg-brand/5 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[12px] font-bold uppercase tracking-wide text-ink">Worker connection</span>
+                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold capitalize ${workerStatus?.liveStatus === "online" ? "bg-emerald-100 text-emerald-700" : "bg-soft text-ink-soft"}`}>
+                    {workerStatus?.liveStatus?.replace(/_/g, " ") ?? "Connecting"}
+                  </span>
+                </div>
+                <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">{workerStatus?.liveMessage ?? "Waiting for the Railway worker to report its current state."}</p>
+                <p className="mt-1 text-[10px] text-ink-soft">{workerStatus?.lastSeenAt ? `Last worker heartbeat: ${new Date(workerStatus.lastSeenAt).toLocaleTimeString()}` : "Waiting for the first worker heartbeat."}</p>
+              </div>
+              {workerStatus?.activeCampaign ? (
+                <div className="rounded-2xl border border-line bg-background p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-brand">Current campaign · live preview</p>
+                      <h3 className="mt-1 break-words text-[15px] font-bold text-ink">{workerStatus.activeCampaign.subject || "Active email campaign"}</h3>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-brand/10 px-2.5 py-1 text-[10px] font-bold capitalize text-brand">{workerStatus.activeCampaign.status}</span>
+                  </div>
+                  <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl bg-soft/70 p-3"><strong className="block text-[22px] text-ink">{workerStatus.activeCampaign.sentCount.toLocaleString()}</strong><span className="text-[10px] text-ink-soft">Confirmed sent</span></div>
+                    <div className="rounded-xl bg-soft/70 p-3"><strong className="block text-[22px] text-ink">{Math.max(0, workerStatus.activeCampaign.recipientCount - workerStatus.activeCampaign.sentCount).toLocaleString()}</strong><span className="text-[10px] text-ink-soft">Remaining</span></div>
+                    <div className="rounded-xl bg-soft/70 p-3"><strong className="block text-[22px] text-ink">{workerStatus.activeCampaign.delaySeconds}s</strong><span className="text-[10px] text-ink-soft">Sending pace</span></div>
+                  </div>
+                  <div className="mt-4">
+                    <p className="mb-2 text-[11px] font-semibold text-ink">Sending pace · same as browser</p>
+                    <div className="flex flex-wrap gap-2">
+                      {[3, 4, 5, 6, 7, 8].map((seconds) => (
+                        <button key={seconds} type="button" onClick={() => {
+                          if ((seconds === 3 || seconds === 4) && !premium && !entitlements?.communityPromo) {
+                            askUpgrade("3s and 4s delays require Premium or D'Mailer ProMaxx.");
+                            return;
+                          }
+                          void changeCampaignDelay(seconds);
+                        }} className={`min-h-9 rounded-full border px-3 text-[11px] font-semibold ${workerStatus.activeCampaign?.delaySeconds === seconds ? "border-brand bg-brand text-white" : "border-line text-ink"}`}>
+                          {seconds}s
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="mt-4 grid grid-cols-2 gap-2">
+                    {workerStatus.activeCampaign.status === "running" ? (
+                      <button type="button" onClick={() => pauseCampaign()} className="min-h-11 rounded-xl border border-line px-3 text-[12px] font-semibold text-ink">Pause campaign</button>
+                    ) : (
+                      <button type="button" onClick={() => resumePausedCampaign("manual")} className="min-h-11 rounded-xl bg-brand px-3 text-[12px] font-semibold text-white">Resume campaign</button>
+                    )}
+                    <button type="button" onClick={() => stopCampaign()} className="min-h-11 rounded-xl border border-red-300 px-3 text-[12px] font-semibold text-red-600">Stop campaign</button>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-line bg-background p-5 text-center">
+                  <p className="text-[14px] font-bold text-ink">No active campaign</p>
+                  <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">{workerStatus?.enabled ? "The Background Worker is online and ready. A campaign will appear here as soon as it is handed over." : "The Background Worker is currently off. Turn it on in Settings when you want campaigns to continue in the cloud."}</p>
+                </div>
+              )}
+            </div>
+            <footer className="border-t border-line px-4 py-3 text-center text-[10px] text-ink-soft sm:px-6">Live progress is read from the shared campaign record and recipient ledger.</footer>
+          </section>
+        </div>
+      )}
       <ErrorGuideHost />
       <DidYouKnowHost
         onAskRex={(tip) => {
