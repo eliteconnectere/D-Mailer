@@ -299,7 +299,7 @@ function Privacy() {
             This access is used to operate the connected sending profile, identify the Gmail sending
             identity, and send campaign messages through the Gmail API as authorised by the user.
           </p>
-          <p>The number of connected Gmail sending profiles depends on your active plan or promotional privilege (up to 75 on D'Mailer ProMaxx). Your workspace shows the exact limit for your account.</p>
+          <p>The number of connected Gmail sending profiles depends on your active plan or promotional privilege. The current highest-tier limit is up to 50 profiles. Your workspace shows the exact limit for your account.</p>
           <p>Users can disconnect individual Gmail profiles whenever they choose.</p>
           <p>
             Connecting a Gmail profile does not transfer ownership of the Google or Gmail account to
