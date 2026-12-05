@@ -47,7 +47,7 @@ function Privacy() {
 
       <main className="mx-auto max-w-xl px-4 py-5">
         <h1 className="text-[22px] font-bold leading-tight text-ink">Privacy Policy</h1>
-        <p className="mt-1 text-[12px] text-ink-soft">Last updated: 9 November 2026</p>
+        <p className="mt-1 text-[12px] text-ink-soft">Last updated: 5 December 2026</p>
 
         <Section title="What D'Mailer is">
           <p>
@@ -247,6 +247,42 @@ function Privacy() {
             Rex's responses and proposed plans are AI-generated and may be inaccurate or incomplete. Review important content and proposed actions. Rex can read and manage the signed-in owner's own workspace directly, subject to authentication, ownership, permissions, subscription entitlements, validation and applicable limits. Rex asks for an explicit in-chat approval only before sending an email campaign or a Private Chat message. Destructive account-data erasure remains a separate user-operated Settings flow with its own confirmation. Navigation and routine workspace actions do not require approval. The AI model itself does not directly execute database, Gmail, or other operations.
             Not every workspace operation is currently connected to Rex, and the app must not
             represent an unavailable tool as completed.
+          </p>
+        </Section>
+
+        <Section title="Cloud Background Worker and campaign data">
+          <p>
+            When the Background Worker is enabled for an eligible account and a campaign is
+            successfully handed off, D'Mailer's cloud worker processes the campaign independently
+            of the user's browser session. The worker runs on Railway and communicates with the
+            D'Mailer backend and database to continue the campaign after the user closes the app,
+            browser tab, or disconnects their device.
+          </p>
+          <p>
+            Cloud execution uses the existing campaign record and recipient records stored for the
+            user's account. These records can include recipient addresses, recipient-specific
+            subject lines and message bodies, campaign status, delivery settings, progress counters,
+            and delivery outcomes. The worker does not create a separate campaign or recipient
+            database for this execution path.
+          </p>
+          <p>
+            The worker uses the Gmail sending profile that the user has authorised and the
+            application's existing sending and duplicate-protection controls. It does not receive
+            general permission to read the user's Gmail inbox. Campaign content and recipient
+            information are processed as needed to carry out the campaign the user started.
+          </p>
+          <p>
+            The browser workspace remains the place where users prepare and control campaigns and
+            view progress. Pause, resume, and stop requests are recorded in the campaign system and
+            observed by the worker. A Background Worker setting being enabled does not itself mean
+            a campaign has been handed off or is running; successful handoff and worker availability
+            are required.
+          </p>
+          <p>
+            Railway is an infrastructure provider involved in cloud execution, and Supabase
+            provides the account database and campaign records. Data is processed by these
+            providers only as needed to operate the service. Their own security, privacy, and
+            retention terms may also apply to infrastructure they provide.
           </p>
         </Section>
 
