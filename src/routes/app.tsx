@@ -4103,19 +4103,11 @@ function removeCategory(kind: "duplicate" | "risky") {
               onClick={() => setPanel("none")}
               className="fixed inset-0 z-10 cursor-default bg-ink/5"
             />
-            <div className="pointer-events-none fixed inset-0 z-50 mx-auto max-w-none px-0">
-              <div data-ec-menu-scroll="true" className="pointer-events-auto h-[100dvh] max-h-[100dvh] w-full overflow-y-auto overscroll-contain bg-white animate-fade-in">
+            <div className={`pointer-events-none fixed z-20 mx-auto ${menuView === "accountDetails" || menuView === "subscription" ? "inset-0 z-50 max-w-none px-0" : "inset-x-0 top-[54px] max-w-xl px-4"}`}>
+              <div data-ec-menu-scroll="true" className={`pointer-events-auto overflow-y-auto overscroll-contain bg-white ${menuView === "accountDetails" || menuView === "subscription" ? "h-[100dvh] w-full max-h-[100dvh] rounded-none border-0 shadow-none" : "ml-auto max-h-[calc(100dvh-70px)] w-[74%] origin-top-right animate-scale-in rounded-2xl border border-line shadow-[0_18px_44px_-26px_oklch(0.31_0.128_268/28%)]"}`}>
                                 {menuView === "root" && (
                   <div className="animate-fade-in">
-                    <div className="flex min-h-14 items-center justify-between border-b border-line px-4 py-3">
-                      <div>
-                        <p className="text-[15px] font-bold text-ink">D'Mailer Home</p>
-                        <p className="text-[11px] text-ink-soft">Workspace, tools and account navigation</p>
-                      </div>
-                      <button type="button" aria-label="Close menu" onClick={() => setPanel("none")} className="grid size-10 place-items-center rounded-full border border-line text-ink active:bg-soft">
-                        <X className="size-4" />
-                      </button>
-                    </div>
+                    <p className="label-caps px-3.5 py-2.5">Workspace menu</p>
                     <div className="divide-y divide-line border-t border-line">
                       {settings.sendingMode === "both" && (
                         <MenuToggle
