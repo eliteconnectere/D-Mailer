@@ -1410,6 +1410,34 @@ function Workspace() {
     };
   }, [panel]);
 
+  // Keep the compact menu as its own scroll surface. On mobile Safari,
+  // prevent the page behind it (the main Workspace) from taking over when
+  // the menu reaches the end of its content.
+  useEffect(() => {
+    if (panel !== "menu") return;
+    const body = document.body;
+    const root = document.documentElement;
+    const previousBodyOverflow = body.style.overflow;
+    const previousBodyOverscroll = body.style.overscrollBehavior;
+    const previousRootOverscroll = root.style.overscrollBehavior;
+    body.style.overflow = "hidden";
+    body.style.overscrollBehavior = "none";
+    root.style.overscrollBehavior = "none";
+    return () => {
+      body.style.overflow = previousBodyOverflow;
+      body.style.overscrollBehavior = previousBodyOverscroll;
+      root.style.overscrollBehavior = previousRootOverscroll;
+    };
+  }, [panel]);
+
+  // Every Settings destination opens at its own top, so the user never lands
+  // halfway down a panel with its Back-to-Settings control out of view.
+  useEffect(() => {
+    if (panel !== "menu") return;
+    const menu = document.querySelector("[data-ec-menu-scroll]") as HTMLElement | null;
+    menu?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, [menuView, panel]);
+
   function openMenu() {
     setMenuView("root");
     setPanel((p) => (p === "menu" ? "none" : "menu"));
@@ -4726,7 +4754,7 @@ function removeCategory(kind: "duplicate" | "risky") {
 
                 {menuView === "campaignProtection" && (
                   <div className="animate-fade-in">
-<button onClick={() => setMenuView("settings")} className="flex w-full items-center gap-2 px-3.5 py-2.5">
+<button onClick={() => setMenuView("settings")} className="sticky top-0 z-10 flex w-full items-center gap-2 border-b border-line bg-white px-3.5 py-2.5 shadow-sm">
   <ChevronLeft className="size-3.5 text-brand" />
                       <FeatureAvatar label="Settings / Duplicate-Send Protection" size={30} />
                       <span className="label-caps">Settings / Duplicate-Send Protection</span>
