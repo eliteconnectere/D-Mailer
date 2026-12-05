@@ -3356,12 +3356,13 @@ function removeCategory(kind: "duplicate" | "risky") {
       return;
     }
     setWorkerBusy(true);
+    const handoffCampaignId = next && engineRef.current === "sending"
+      ? persistentWorkspaceCampaignIdRef.current : null;
+    let handoffCompleted = false;
     try {
       // If a browser campaign is already executing, freeze its local sender before
       // asking the server to take ownership. This prevents the browser and worker
       // from sending concurrently during the handoff.
-      const handoffCampaignId = next && engineRef.current === "sending"
-        ? persistentWorkspaceCampaignIdRef.current : null;
       if (handoffCampaignId) {
         // Freeze the browser loop first. If Gmail is already processing a
         // recipient, let that exact request finish and write its result to the
@@ -3384,6 +3385,7 @@ function removeCategory(kind: "duplicate" | "risky") {
       if (next && handoffCampaignId) {
         try {
           await startWorkspaceCampaign({ data: { campaignId: handoffCampaignId } });
+          handoffCompleted = true;
           if (uid) { try { localStorage.setItem(workerCampaignKey(uid), handoffCampaignId); } catch {} }
           toast.success("Campaign handed over. The cloud worker is now sending.");
         } catch (handoffError) {
@@ -3402,6 +3404,10 @@ function removeCategory(kind: "duplicate" | "risky") {
       }
       await refreshWorkerStatus();
     } catch (error) {
+      if (handoffCampaignId && !handoffCompleted) {
+        setWorkerDriven(false);
+        workerDrivenRef.current = false;
+      }
       toast.error(error instanceof Error ? error.message : "Could not update the Background Worker.");
     } finally {
       setWorkerBusy(false);
