@@ -6,7 +6,7 @@ import { normalizeGmailAddress, isValidGmailAddress } from "@/lib/gmail-email";
 
 const URL = "https://d-mailer.vercel.app/support";
 const TITLE = "Support · D'Mailer";
-const DESC = "Contact D'Mailer support for help with Rex AI, campaign workspace features, billing, privacy, or shared access.";
+const DESC = "Contact D'Mailer support for help with Rex AI, cloud Background Worker campaigns, billing, privacy, or shared access.";
 
 export const Route = createFileRoute("/support")({
   head: () => ({
@@ -59,7 +59,7 @@ function SupportPage() {
       <section className="mx-auto max-w-2xl px-5 py-10">
         <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Support</h1>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-          Questions about D'M Engine, billing, or connection sharing? Reach us below.
+          Questions about D'M Engine, Rex AI, cloud Background Worker campaigns, billing, or connection sharing? Reach us below.
         </p>
 
         <div className="mt-6 rounded-2xl border border-line bg-card p-4">
@@ -112,6 +112,7 @@ function SupportPage() {
               <li><Link to="/" className="hover:text-brand">Homepage</Link></li>
               <li><Link to="/rex" className="hover:text-brand">Rex AI & campaign guide</Link></li>
               <li><Link to="/learn-more" className="hover:text-brand">Learn more</Link></li>
+              <li><Link to="/learn-more" hash="cloud-background-worker" className="hover:text-brand">Cloud Background Worker</Link></li>
               <li><Link to="/support" className="hover:text-brand">Support</Link></li>
             </ul>
           </div>
