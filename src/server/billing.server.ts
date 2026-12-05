@@ -2,7 +2,6 @@
 // Trial and promotion are anchored to persistent timestamps so they can never
 // restart on refresh, logout or reinstall.
 
-
 /** Elite Engine free trial, anchored to the server-side account creation time. */
 export const TRIAL_DAYS = 5;
 export const PROMO_DAYS = 15;
@@ -34,32 +33,32 @@ export const PLANS: Record<
 > = {
   starter: {
     name: "Starter",
-    normal: 1200,
-    promo: 1000,
+    normal: 1700,
+    promo: 1400,
     profiles: 10,
     allowance: 15_000,
     customization: false,
   },
   standard: {
     name: "Standard",
-    normal: 2400,
-    promo: 2000,
+    normal: 3400,
+    promo: 2800,
     profiles: 20,
     allowance: 45_000,
     customization: false,
   },
   premium: {
     name: "Premium",
-    normal: 3600,
-    promo: 3000,
+    normal: 5100,
+    promo: 4200,
     profiles: 35,
     allowance: 100_000,
     customization: false,
   },
   promaxx: {
     name: "Elite Studio ProMaxx",
-    normal: 5000,
-    promo: 4500,
+    normal: 7000,
+    promo: 6000,
     profiles: 50,
     allowance: 180_000,
     customization: true,
@@ -218,7 +217,7 @@ export async function commitSendAllowance(reservationId: string, mode: "elite" |
 }
 
 export async function releaseSendAllowance(reservationId: string) {
-  const db = await admin() as any;
+  const db = await admin();
   const { error } = await db.rpc("release_workspace_send_allowance", { p_reservation_id: reservationId });
   if (error) throw error;
 }
@@ -338,8 +337,7 @@ export async function entitlementsFor(
 
   // 15-day public launch promotion. Free accounts temporarily receive the
   // full non-admin feature set and campaign sending, with a hard cap of 25
-  // connected Gmail profiles. Interface ambience / Night Mode customization
-  // remains a paid feature. The promo is anchored to registered_at.
+  // connected Gmail profiles. The promo is anchored to registered_at.
   const promoActive = !company && !companyAdmin && !paid &&
     new Date(promoEndsAt).getTime() > now;
   const launchAccess = promoActive;
