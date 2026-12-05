@@ -3,4 +3,4 @@
  * false = real Elite Engine workspace (plans, payment, full features).
  * true = temporary Review CRM only (used during Google verification).
  */
-export const GOOGLE_REVIEW_MODE = false;
+export const GOOGLE_REVIEW_MODE = true;
