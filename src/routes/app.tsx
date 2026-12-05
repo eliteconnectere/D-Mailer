@@ -2874,7 +2874,7 @@ function removeCategory(kind: "duplicate" | "risky") {
           return;
         }
         if (pendingRows.length > batch.length) {
-          window.setTimeout(() => { if (!cancelled) void runGroup(); }, Math.max(1, Math.min(60, delay)) * 1000);
+          window.setTimeout(() => { if (!cancelled) void runGroup(); }, Math.max(1, Math.min(3600, delay)) * 1000);
         } else {
           setEngine("idle"); setScout(false); finishCampaignRun("completed");
           toast.success("Multi-Recipient campaign completed.");
