@@ -125,7 +125,7 @@ function Landing() {
         <section className="py-8 sm:py-12">
           <p className="text-[11.5px] font-semibold uppercase tracking-wide text-brand">AI-powered campaign workspace</p>
           <h1 className="mt-2 text-[26px] font-bold leading-tight text-ink sm:text-[34px]">
-            Prepare and execute personalised bulk email campaigns with Rex AI
+            Prepare, manage and run personalised campaigns with Rex AI and Cloud Background Worker
           </h1>
           <p className="mt-3 text-[14px] leading-relaxed text-ink-soft">
             D'Mailer brings bulk email campaign preparation, personalisation, management and
@@ -136,11 +136,11 @@ function Landing() {
             using natural-language instructions. The campaign engine performs the mailing; Rex helps
             you work with it across the workspace. For consequential actions such as sending, scheduling,
             publishing, deleting or changing important settings, Rex presents the exact action for your
-            approval before the application executes it.
+            approval before the application executes it. When a campaign is successfully handed off, the Cloud Background Worker can continue running it on D'Mailer's cloud infrastructure even after you close the browser or switch off your phone.
           </p>
           <p className="mt-2 text-[14px] leading-relaxed text-ink-soft">
             D'M Engine supports multi-account bulk delivery through Gmail profiles you connect with
-            Google sign-in. Eligible higher plans support up to 75 profiles. The engine manages available
+            Google sign-in. Eligible higher plans support up to 50 connected profiles. The engine manages available
             sender profiles and their applicable daily limits, helping a campaign continue through another
             available connected profile when the current one reaches its limit.
           </p>
@@ -190,7 +190,7 @@ function Landing() {
               <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">
                 Executes bulk campaigns through Gmail accounts you connect with Google sign-in. It sends
                 the messages you prepare, manages connected sender profiles and applicable daily limits,
-                and supports up to 75 profiles on eligible higher plans.
+                and supports up to 50 connected profiles on eligible higher plans.
               </p>
             </div>
           </div>
