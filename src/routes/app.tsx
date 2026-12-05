@@ -3363,8 +3363,22 @@ function removeCategory(kind: "duplicate" | "risky") {
       const handoffCampaignId = next && engineRef.current === "sending"
         ? persistentWorkspaceCampaignIdRef.current : null;
       if (handoffCampaignId) {
+        // Freeze the browser loop first. If Gmail is already processing a
+        // recipient, let that exact request finish and write its result to the
+        // shared ledger before the Railway worker is allowed to claim anything.
+        // This prevents the two senders from overlapping during handoff.
         setWorkerDriven(true);
         workerDrivenRef.current = true;
+        setNextInSec(null);
+        const drainDeadline = Date.now() + 60_000;
+        while (sendLockRef.current && Date.now() < drainDeadline) {
+          await new Promise((resolve) => window.setTimeout(resolve, 100));
+        }
+        if (sendLockRef.current) {
+          setWorkerDriven(false);
+          workerDrivenRef.current = false;
+          throw new Error("The current Gmail delivery is still in progress. The Background Worker handoff was not started; the browser will keep the campaign.");
+        }
       }
       const result = await setBackgroundWorkerEnabled({ data: { enabled: next } });
       if (next && handoffCampaignId) {
@@ -3375,6 +3389,11 @@ function removeCategory(kind: "duplicate" | "risky") {
         } catch (handoffError) {
           setWorkerDriven(false);
           workerDrivenRef.current = false;
+          // Do not leave a running worker campaign behind if ownership could
+          // not be transferred. The browser remains the sole sender.
+          try {
+            await setBackgroundWorkerEnabled({ data: { enabled: false } });
+          } catch { /* preserve the original handoff error */ }
           toast.error(handoffError instanceof Error ? handoffError.message : "The running campaign could not be handed to the Background Worker.");
           throw handoffError;
         }
