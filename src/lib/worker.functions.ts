@@ -51,7 +51,7 @@ export const getBackgroundWorkerStatus = createServerFn({ method: "POST" })
       activeCampaign: active ? {
         id: String(active.id), status: String(active.status), subject: active.subject ?? null,
         recipientCount: Number(active.recipient_count ?? 0), sentCount: Number(active.sent_count ?? 0),
-        delaySeconds: Math.max(1, Number(active.delay_seconds ?? 5)), updatedAt: active.updated_at ?? null,
+        delaySeconds: Math.max(3, Math.min(8, Number(active.delay_seconds ?? 3))), updatedAt: active.updated_at ?? null,
       } : null,
     };
   });
