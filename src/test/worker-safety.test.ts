@@ -130,23 +130,22 @@ const recipientUpdates = (queries: Query[]) => queries.filter((q) => q.table ===
 
 afterEach(() => { vi.restoreAllMocks(); });
 
-describe("ProMaxx server enforcement", () => {
-  it("grants the Background Worker only to ProMaxx and Company tiers", () => {
-    for (const plan of ["free", "starter", "standard", "premium"] as const) {
-      expect(backgroundWorkerAllowed({ plan, company: false, companyAdmin: false })).toBe(false);
+describe("Paid-plan Background Worker enforcement", () => {
+  it("grants the Background Worker to every paid plan and Company tier", () => {
+    expect(backgroundWorkerAllowed({ plan: "free", company: false, companyAdmin: false })).toBe(false);
+    for (const plan of ["starter", "standard", "premium", "promaxx"] as const) {
+      expect(backgroundWorkerAllowed({ plan, company: false, companyAdmin: false })).toBe(true);
     }
-    expect(backgroundWorkerAllowed({ plan: "promaxx", company: false })).toBe(true);
     expect(backgroundWorkerAllowed({ plan: "company", company: true })).toBe(true);
     expect(backgroundWorkerAllowed({ plan: "company", company: false, companyAdmin: true })).toBe(true);
   });
 
-  it("does not grant it through the community promo or premium access alone", () => {
+  it("does not grant it to free accounts through Company or paid-plan access", () => {
     expect(backgroundWorkerAllowed({ plan: "free", company: false, companyAdmin: false })).toBe(false);
-    expect(backgroundWorkerAllowed({ plan: "premium", company: false })).toBe(false);
   });
 
   it("rejects enabling without the server-side entitlement", () => {
-    expect(() => assertBackgroundWorkerAllowed({ backgroundWorker: false })).toThrow(/ProMaxx/);
+    expect(() => assertBackgroundWorkerAllowed({ backgroundWorker: false })).toThrow(/every paid plan/i);
     expect(() => assertBackgroundWorkerAllowed({ backgroundWorker: true })).not.toThrow();
   });
 });
