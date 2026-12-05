@@ -2801,7 +2801,7 @@ function removeCategory(kind: "duplicate" | "risky") {
       }
       sendLockRef.current = true;
       setNextInSec(0);
-      const batchStartedAt = performance.now();
+      const batchStartedAt = Date.now();
       try {
         const result = await sendGmailGroup({ data: {
           campaignId: persistentWorkspaceCampaignIdRef.current ?? "",
@@ -2878,7 +2878,8 @@ function removeCategory(kind: "duplicate" | "risky") {
         if (pendingRows.length > batch.length) {
           const scheduleNextBatch = () => {
             if (cancelled) return;
-            const dueIn = batchStartedAt + delayRef.current * 1000 - performance.now();
+            const lastMessageStartedAt = Number((result as any).lastMessageStartedAt) || batchStartedAt;
+            const dueIn = lastMessageStartedAt + delayRef.current * 1000 - Date.now();
             if (dueIn <= 0) { void runGroup(); return; }
             window.setTimeout(scheduleNextBatch, Math.min(dueIn, 100));
           };
