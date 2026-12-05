@@ -196,6 +196,25 @@ function Landing() {
           </div>
         </section>
 
+        <section className="py-6" aria-labelledby="cloud-worker">
+          <div className="card-shell border-brand/40 p-4">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-brand">Cloud execution</p>
+            <h2 id="cloud-worker" className="mt-1 text-[19px] font-bold text-ink">Background Worker — campaigns that keep running in the cloud</h2>
+            <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
+              When the Background Worker is enabled and a campaign is handed off successfully, D'Mailer can continue processing that campaign on its cloud worker instead of depending on an open browser tab, your phone, or your personal internet connection. You can leave the workspace while the cloud service continues working.
+            </p>
+            <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
+              Your workspace remains the control centre. Campaign progress is tied to the same campaign and recipient records, so the workspace can show the shared status when you return. Available controls include pausing, resuming, and stopping the active campaign. Actual availability depends on the worker being enabled, account eligibility, successful handoff, and cloud service health; a visible setting alone is not proof that a campaign has been handed off.
+            </p>
+            <p className="mt-2 text-[11.5px] leading-relaxed text-ink-soft">
+              The Background Worker executes campaign delivery; Rex helps you understand, prepare, and manage supported workspace tasks. They work together but are separate parts of D'Mailer.
+            </p>
+            <Link to="/learn-more" hash="cloud-background-worker" className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand">
+              How cloud execution works <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+        </section>
+
         <section className="py-6" aria-labelledby="flow">
           <h2 id="flow" className="text-[19px] font-bold text-ink">From bulk campaign preparation to delivery</h2>
           <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
