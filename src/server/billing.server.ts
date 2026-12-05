@@ -90,15 +90,15 @@ export type Entitlements = {
   assistantGmailCap?: number | null;
   /** Time-limited Bloodline promotional access */
   communityPromo?: boolean;
-  /** Railway Background Worker: ProMaxx and Company tier only. */
+  /** Railway Background Worker: all paid plans and Company tier. */
   backgroundWorker: boolean;
   sharingBlocked: boolean;
   sharingBlockReason: string | null;
 };
 
 /**
- * The Background Worker is a ProMaxx / Company feature. It is never granted by
- * Free, Starter, Standard, Premium, trials, review mode or the community promo.
+ * The Background Worker is included with every paid plan and the Company tier.
+ * Free accounts do not gain access from trials, review mode or community promos.
  */
 export function backgroundWorkerAllowed(ent: { plan: Entitlements["plan"]; company: boolean; companyAdmin?: boolean | undefined }): boolean {
   return ent.plan === "starter" || ent.plan === "standard" || ent.plan === "premium" ||
