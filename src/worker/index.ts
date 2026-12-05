@@ -65,6 +65,7 @@ class Worker {
   private inFlight = new Map<string, Promise<void>>();
   private nextRunAt = new Map<string, number>();
   private lastDelaySeconds = new Map<string, number>();
+  private lastDeliveryStartedAt = new Map<string, number>();
   private seen = new Set<string>();
   private started = new Set<string>();
   private ownerGate = new Map<string, OwnerGate>();
@@ -168,6 +169,7 @@ class Worker {
       this.started.delete(row.id);
       this.nextRunAt.delete(row.id);
       this.lastDelaySeconds.delete(row.id);
+      this.lastDeliveryStartedAt.delete(row.id);
       const meta = { sent: row.sent_count, total: row.recipient_count };
       if (row.status === "completed") await this.event(row.user_id, row.id, "campaign_completed", "Campaign completed.", meta);
       else if (row.status === "cancelled") await this.event(row.user_id, row.id, "campaign_cancelled", "Campaign cancelled. No further emails will be sent.", meta);
@@ -187,12 +189,18 @@ class Worker {
       for (const campaign of (data ?? []) as WorkerCampaign[]) {
         if (this.stopping) break;
         if (this.inFlight.size >= MAX_CONCURRENT_CAMPAIGNS) break;
-        const configuredDelay = Math.max(1, Math.min(3600, Number(campaign.delay_seconds) || 5));
+        const configuredDelay = Math.max(3, Math.min(8, Number(campaign.delay_seconds) || 3));
         const previousDelay = this.lastDelaySeconds.get(campaign.id);
         if (previousDelay !== undefined && previousDelay !== configuredDelay) {
-          // A live browser interval change takes effect immediately; do not wait
-          // out the previous interval's stale nextRunAt deadline.
-          this.nextRunAt.set(campaign.id, now);
+          // Recalculate only a normal pacing deadline. Never shorten a separate
+          // quota/rate-limit recovery wait just because the user changed pace.
+          const lastStartedAt = this.lastDeliveryStartedAt.get(campaign.id);
+          const scheduledAt = this.nextRunAt.get(campaign.id);
+          const previousPaceDeadline = lastStartedAt === undefined ? undefined : lastStartedAt + previousDelay * 1000;
+          if (previousPaceDeadline !== undefined && scheduledAt !== undefined &&
+              Math.abs(scheduledAt - previousPaceDeadline) < 1000) {
+            this.nextRunAt.set(campaign.id, Math.max(now, lastStartedAt + configuredDelay * 1000));
+          }
         }
         this.lastDelaySeconds.set(campaign.id, configuredDelay);
         if (this.inFlight.has(campaign.id)) continue;
@@ -271,7 +279,8 @@ class Worker {
     // delaySeconds after THIS Gmail request starts, not after its response and
     // all subsequent database bookkeeping have completed.
     const deliveryStartedAt = Date.now();
-    const initialDelay = Math.max(1, Math.min(3600, Number(campaign.delay_seconds) || 5));
+    this.lastDeliveryStartedAt.set(campaign.id, deliveryStartedAt);
+    const initialDelay = Math.max(3, Math.min(8, Number(campaign.delay_seconds) || 3));
     this.nextRunAt.set(campaign.id, deliveryStartedAt + initialDelay * 1000);
     this.scheduleLoop(this.nextPollDelay());
 
@@ -309,7 +318,7 @@ class Worker {
     // persisted campaign value, not the stale row captured at tick start.
     const { data: latestPace } = await db.from("workspace_campaigns")
       .select("delay_seconds,status").eq("id", campaign.id).maybeSingle();
-    const liveDelay = Math.max(1, Math.min(3600, Number(latestPace?.delay_seconds) || 5));
+    const liveDelay = Math.max(3, Math.min(8, Number(latestPace?.delay_seconds) || 3));
     this.lastDelaySeconds.set(campaign.id, liveDelay);
     const delayMs = liveDelay * 1000;
     // Same rule as the browser: start-to-start wall-clock interval. Gmail API
