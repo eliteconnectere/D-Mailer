@@ -185,6 +185,20 @@ const IN_APP_FEATURES: GuideSection[] = [
     ],
   },
   {
+    id: "cloud-background-worker",
+    badge: "Cloud Background Worker",
+    title: "Keep a campaign running after you leave the workspace",
+    summary: "Cloud execution is separate from the browser and is controlled from your D'Mailer workspace.",
+    content: [
+      "The Background Worker is D'Mailer's cloud execution service for eligible campaigns. When the feature is enabled and the app successfully hands off a running campaign, the Railway worker continues processing recipients in the cloud. Your browser, phone, open tab, and personal internet connection are not the execution host.",
+      "The browser remains the campaign control centre: it prepares the campaign, records the recipient-specific content and delivery settings, starts the campaign, and displays progress. The cloud worker continues the same campaign using the same campaign ID and recipient ledger. It does not create a replacement campaign or a second recipient list.",
+      "Campaign progress is shared with the workspace. Pause, resume, and stop actions are saved as campaign state so the worker can observe them before taking further work. If a handoff fails, the app must retain or restore the browser sending path rather than silently claiming that cloud execution has started.",
+      "To use it, enable Background Worker in Settings if it is available to your account, keep the workspace online while starting and handing off the campaign, and confirm that the campaign status indicates cloud execution. Once handoff is confirmed, you can close the app or disconnect your device; reopening D'Mailer lets you monitor the same campaign.",
+      "A setting being switched on does not by itself mean a campaign is running in the cloud. Account eligibility, a successful handoff, worker availability, saved campaign data, and cloud service health all matter. If the workspace does not show a confirmed cloud-running state, do not assume that closing the browser is safe.",
+      "The worker uses the connected Gmail sending profiles and the existing campaign protections. It does not grant Rex access to your Gmail inbox. Rex is the AI assistant; the Background Worker is the cloud process that executes the campaign.",
+    ],
+  },
+  {
     id: "rex-ai",
     badge: "Agent Rex",
     title: "Meet Agent Rex — the workspace agent (not a generic chatbot)",
