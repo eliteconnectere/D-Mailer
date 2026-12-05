@@ -346,6 +346,7 @@ export const sendGmailGroup = createServerFn({ method: "POST" })
     const sentEmails: string[] = [];
     let remaining = [...claimed];
     let successfulMessages = 0;
+    let lastMessageStartedAt: number | null = null;
     let stopReason: string | null = null;
     let stopMessage: string | null = null;
     const commitGroupAccountUsage = async (reservationId: string | null, recipientCount: number) => {
@@ -424,6 +425,7 @@ export const sendGmailGroup = createServerFn({ method: "POST" })
           recipientCount: allocation.length,
           recipientIds: allocation.map((row) => row.id),
         });
+        lastMessageStartedAt = Date.now();
         response = await google.gmailSend(token, rawGroupEmail(allocation.map((row) => row.normalized_email), data.visibility, data.subject, data.body, profile.account_email));
       } catch (error) {
         try { await commitSendCapacity(reservation.reservationId); } catch (e) { console.error("Uncertain group reservation commit failed", e); }
@@ -556,6 +558,7 @@ export const sendGmailGroup = createServerFn({ method: "POST" })
       ok: true as const, sent, sentEmails, reconciledEmails: previouslyDelivered,
       skipped: data.recipients.length - requestedRecipients.length,
       pending: remaining.length, uncertain, stopReason, stopMessage,
+      lastMessageStartedAt,
       retryAt: retryAt ? new Date(retryAt).toISOString() : null,
       profiles,
     };
