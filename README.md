@@ -125,7 +125,7 @@ Reuse the values already configured for D'Mailer. Do not copy credentials from a
 
 ### Current implementation status
 
-The cloud-worker architecture is the required target architecture. The existing application and database already contain the shared workspace campaign ledger, Gmail profile helpers, identity capacity functions, and recipient-claim functions. The Railway worker still needs to be implemented, connected to the dedicated Railway project, supplied with the matching D'Mailer secrets, and verified with an end-to-end campaign before cloud execution can be described as live. Until that cutover is verified, do not claim that campaigns continue after closing the browser.
+The application contains the browser-to-cloud handoff, shared workspace campaign ledger, Gmail profile helpers, identity capacity functions, recipient-claim functions, and the Railway worker implementation. The D'Mailer Railway project has dedicated app and Background Worker services, and the worker has been deployed. This confirms that the code and infrastructure are present; it does not, by itself, prove that every account is eligible, that a particular campaign was successfully handed off, or that an end-to-end live campaign has been verified. Public claims must remain conditional: a campaign can continue after the browser closes only after successful handoff and while the worker and required providers are healthy. Verify account-level handoff and campaign progress before describing a specific campaign as cloud-running.
 
 ## Development
 
