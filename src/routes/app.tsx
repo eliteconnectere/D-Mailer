@@ -2803,7 +2803,7 @@ function removeCategory(kind: "duplicate" | "risky") {
       setNextInSec(0);
       const batchStartedAt = performance.now();
       try {
-        const result = await sendGmailGroup({
+        const result = await sendGmailGroup({ data: {
           campaignId: persistentWorkspaceCampaignIdRef.current ?? "",
           recipients: batch.map((row) => row.email),
           subject: first.subject,
