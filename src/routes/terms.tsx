@@ -47,7 +47,7 @@ function Terms() {
 
       <main className="mx-auto max-w-xl px-4 py-5">
         <h1 className="text-[22px] font-bold leading-tight text-ink">Terms of Service</h1>
-        <p className="mt-1 text-[12px] text-ink-soft">Last updated: 9 November 2026</p>
+        <p className="mt-1 text-[12px] text-ink-soft">Last updated: 5 December 2026</p>
 
         <Section title="Agreement to these Terms">
           <p>
@@ -121,6 +121,36 @@ function Terms() {
             security controls, sending limits, duplicate-send protection, and applicable laws remain
             in force. If a requested operation is not connected to Rex, Rex should say so rather
             than claim it has been performed.
+          </p>
+        </Section>
+
+        <Section title="Cloud Background Worker and campaign execution">
+          <p>
+            D'Mailer may make a cloud Background Worker available to eligible accounts. When
+            enabled and successfully handed off, the worker can continue an already-started
+            campaign independently of the user's browser, device, or internet connection. The
+            workspace remains the place to prepare campaigns, initiate handoff, monitor progress,
+            and issue available pause, resume, or stop controls.
+          </p>
+          <p>
+            You are responsible for reviewing the campaign, recipients, message content, sending
+            profiles, and settings before starting it. A Background Worker setting being enabled
+            does not guarantee that a campaign has been handed off or that cloud execution is
+            currently active. Confirm the campaign's displayed execution status before closing
+            your workspace or relying on background processing.
+          </p>
+          <p>
+            Cloud execution depends on account eligibility, successful handoff, the availability
+            of D'Mailer's cloud services, connected Gmail authorisation, and applicable platform
+            and provider limits. D'Mailer does not guarantee uninterrupted service, a particular
+            delivery time, inbox placement, or successful delivery to every recipient. You must
+            not attempt to bypass sending limits, safeguards, or account restrictions.
+          </p>
+          <p>
+            Campaign records and recipient-specific content are processed by D'Mailer's backend
+            and cloud infrastructure to execute and monitor the campaign you started. See the
+            Privacy Policy for details about the information involved and the service providers
+            that process it.
           </p>
         </Section>
 
