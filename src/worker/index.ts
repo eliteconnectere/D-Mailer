@@ -101,14 +101,16 @@ class Worker {
       const safeMetadata = Object.fromEntries(Object.entries(_metadata).filter(([key, value]) =>
         allowedKeys.has(key) && (typeof value === "string" || typeof value === "number" || typeof value === "boolean" || value === null)
       ));
-      const { error: eventError } = await this.db.from("workspace_worker_events").insert({
-        user_id: userId,
-        campaign_id: campaignId,
-        event_type: eventType,
-        message: message.slice(0, 300),
-        metadata: safeMetadata,
-      });
-      if (eventError) log("warn", "could not persist worker event", { eventType, code: eventError.code ?? null });
+      if (eventType !== "worker_heartbeat") {
+        const { error: eventError } = await this.db.from("workspace_worker_events").insert({
+          user_id: userId,
+          campaign_id: campaignId,
+          event_type: eventType,
+          message: message.slice(0, 300),
+          metadata: safeMetadata,
+        });
+        if (eventError) log("warn", "could not persist worker event", { eventType, code: eventError.code ?? null });
+      }
     } catch {
       log("warn", "could not update live worker status", { eventType });
     }
