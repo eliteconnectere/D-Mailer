@@ -116,6 +116,7 @@ export function EliteAssist({
   onGo,
   onPrepareCampaign,
   onExecuteCurrentCampaign,
+  onScheduleCurrentCampaign,
   onPauseCurrentCampaign,
   onStopCurrentCampaign,
   onImportRecipients,
@@ -137,6 +138,7 @@ export function EliteAssist({
   onGo?: (place: AssistPlace) => void;
   onPrepareCampaign?: () => Promise<string>;
   onExecuteCurrentCampaign?: () => Promise<boolean>;
+  onScheduleCurrentCampaign?: (scheduledAt: string) => Promise<boolean>;
   onPauseCurrentCampaign?: () => boolean;
   onStopCurrentCampaign?: () => boolean;
   onImportRecipients?: (raw: string, sourceName?: string) => boolean;
@@ -266,6 +268,8 @@ export function EliteAssist({
   validateRecipientsRef.current = onValidateRecipients;
   const executeCampaignRef = useRef(onExecuteCurrentCampaign);
   executeCampaignRef.current = onExecuteCurrentCampaign;
+  const scheduleCampaignRef = useRef(onScheduleCurrentCampaign);
+  scheduleCampaignRef.current = onScheduleCurrentCampaign;
   const importRecipientsRef = useRef(onImportRecipients);
   importRecipientsRef.current = onImportRecipients;
   const applyCampaignTemplateRef = useRef(onApplyCampaignTemplate);
@@ -577,7 +581,46 @@ export function EliteAssist({
     let operationApprovalId = "";
     let operationApprovalFinished = false;
     try {
-      if (mode === "schedule") throw new Error("Scheduled sending is unavailable in browser-only mode. Keep D'Mailer open and approve an immediate browser campaign when ready.");
+      if (mode === "schedule") {
+        const due = new Date(scheduledAt);
+        if (!Number.isFinite(due.getTime()) || due.getTime() < Date.now() + 30_000) throw new Error("The scheduled start time is invalid or has already passed.");
+        if (!onPrepareCampaign || !scheduleCampaignRef.current) throw new Error("Campaign scheduling is not connected to this workspace.");
+        if (account["engineStatus"] === "sending") throw new Error(selectedModeLabel + " is already sending. Pause or finish it before scheduling.");
+        const plan = [
+          { action: "prepare_campaign", label: "Inspect the active " + selectedModeLabel + " campaign and its eligible recipients", scope: { source: "active_selected_mode_current_session", mode: selectedMode } },
+          { action: "schedule_campaign", label: "Schedule the same campaign in Background Worker", scope: { target: "active_selected_mode_current_session", mode: selectedMode, scheduledAt: due.toISOString() } },
+        ];
+        const receipt = await createRexOperationApproval({ data: {
+          title: "Schedule active " + selectedModeLabel + " campaign",
+          summary: "Save the exact existing workspace campaign and recipient records with a future start time. No email may be sent before that time. Railway Background Worker will start the same campaign only when it is due and the worker is enabled.",
+          plan,
+        } });
+        operationApprovalId = receipt.approval.id;
+        const authorized = await consumeRexOperationApproval({ data: { approvalId: operationApprovalId } }) as any;
+        const canonical = (value: unknown): unknown => Array.isArray(value)
+          ? value.map(canonical)
+          : value && typeof value === "object"
+            ? Object.fromEntries(Object.keys(value as Record<string, unknown>).sort().map(key => [key, canonical((value as Record<string, unknown>)[key])]))
+            : value;
+        if (JSON.stringify(canonical(authorized.plan)) !== JSON.stringify(canonical(plan))) throw new Error("The approved schedule did not match the requested campaign and start time.");
+        const rexPreferences = await getLocalRexConfig(uid);
+        if (!rexPreferences.config.allowCampaignExecution) throw new Error("Campaign scheduling through Rex is disabled in Rex Studio. Nothing was scheduled.");
+        await onPrepareCampaign();
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        const scheduled = await scheduleCampaignRef.current(due.toISOString());
+        if (!scheduled) throw new Error("The campaign did not pass its final scheduling checks. Nothing was scheduled.");
+        await finishRexOperationApproval({ data: { approvalId: operationApprovalId, ok: true, result: "The existing workspace campaign was scheduled for " + due.toISOString() + ". No emails were sent at approval time." } });
+        operationApprovalFinished = true;
+        setMsgs(current => current.map(message => message.role === "assistant" && message.content.includes("[[APPROVE_CAMPAIGN:" + campaignId + ":")
+          ? { ...message, content: message.content.replace(/\[\[APPROVE_CAMPAIGN:[^\]]+\]\]/g, "[[CAMPAIGN_APPROVED:" + campaignId + ":schedule]]") }
+          : message));
+        try { window.localStorage.setItem("rex-approved-campaign:" + campaignId, "schedule"); } catch {}
+        const reply = "Approved. Your existing campaign is now scheduled for " + due.toLocaleString() + " under Background Worker. The campaign ID and recipient records were preserved. No emails have been sent yet.";
+        setMsgs(current => [...current, { role: "assistant", content: reply }]);
+        await persistMessage("assistant", reply);
+        toast.success("Campaign scheduled in Background Worker.");
+        return;
+      }
       if (!campaignId.startsWith("engine-") && !engineSessionApprovalIds.current.has(campaignId)) {
         throw new Error("This campaign approval is no longer current. Ask Rex to prepare the active " + selectedModeLabel + " session again.");
       }
@@ -1345,7 +1388,7 @@ export function EliteAssist({
       // action routed through its existing, scope-checked handler so commands
       // never leak into the visible conversation as internal marker text.
       const hasTemplateWrites = /\[\[REX_TEMPLATE_WRITE_NOW:[^\]]+\]\]/i.test(rawReply);
-      const automaticActions = [...rawReply.matchAll(/\[\[(REX_CHAT_READ_NOW|REX_WORKSPACE_READ_NOW|REX_ACTIVE_WORKSPACE_READ_NOW|REX_WORKSPACE_EXPORT_NOW|REX_ACTIVE_WORKSPACE_EXPORT_NOW|REX_MEMORY_SAVE_NOW|REX_MEMORY_DELETE_NOW|REX_PLANNER_CREATE_NOW|REX_SMART_FILL_NOW|REX_SETTING_UPDATE_NOW|REX_SNIPPET_CREATE_NOW|REX_UTILITY_NOW|REX_VALIDATE_RECIPIENTS|REX_PREPARE_CAMPAIGN|REX_CONTROL_CAMPAIGN)(?::([^\]]*))?\]\]/gi)];
+      const automaticActions = [...rawReply.matchAll(/\[\[(REX_CHAT_READ_NOW|REX_WORKSPACE_READ_NOW|REX_ACTIVE_WORKSPACE_READ_NOW|REX_WORKSPACE_EXPORT_NOW|REX_ACTIVE_WORKSPACE_EXPORT_NOW|REX_MEMORY_SAVE_NOW|REX_MEMORY_DELETE_NOW|REX_PLANNER_CREATE_NOW|REX_SMART_FILL_NOW|REX_SETTING_UPDATE_NOW|REX_SNIPPET_CREATE_NOW|REX_UTILITY_NOW|REX_VALIDATE_RECIPIENTS|REX_PREPARE_CAMPAIGN|REX_CAMPAIGN_SCHEDULE_PREVIEW|REX_CAMPAIGN_SCHEDULE_NEEDS_TIME|REX_CONTROL_CAMPAIGN)(?::([^\]]*))?\]\]/gi)];
       if (automaticActions.length > 0) {
         try {
           setLastSource("local");
@@ -1451,6 +1494,38 @@ export function EliteAssist({
                 setMsgs(current => [...current, { role: "assistant", content: controlReply }]);
                 await persistMessage("assistant", controlReply);
                 break;
+              }
+              case "REX_CAMPAIGN_SCHEDULE_NEEDS_TIME": {
+                const reply = "What exact future date and time should I use for this campaign? Nothing has been scheduled or sent.";
+                setMsgs(current => [...current, { role: "assistant", content: reply }]);
+                await persistMessage("assistant", reply);
+                return;
+              }
+              case "REX_CAMPAIGN_SCHEDULE_PREVIEW": {
+                const scheduledAt = String(payload["scheduledAt"] ?? "");
+                const due = new Date(scheduledAt);
+                if (!Number.isFinite(due.getTime()) || due.getTime() < Date.now() + 30_000) {
+                  throw new Error("That schedule time is invalid or has already passed. Give me a future date and time.");
+                }
+                if (!onPrepareCampaign || !scheduleCampaignRef.current) {
+                  throw new Error("Campaign scheduling is not connected to this workspace. Nothing was scheduled.");
+                }
+                const prepared = await onPrepareCampaign();
+                const preview = JSON.parse(prepared) as { recipientCount?: number; subject?: string; body?: string };
+                const count = Number(preview.recipientCount ?? 0);
+                const subject = String(preview.subject ?? "");
+                const body = String(preview.body ?? "");
+                if (!count || !body.trim()) throw new Error("The active campaign is not ready to schedule. Validate recipients and complete the message first.");
+                const approvalId = "engine-approval-" + crypto.randomUUID();
+                engineSessionApprovalIds.current.add(approvalId);
+                const reply = "I have prepared the existing campaign from your current D'Mailer workspace. It will keep the same campaign and recipient records.\n\nStart time: " + due.toLocaleString() +
+                  "\nRecipients: " + count.toLocaleString() +
+                  "\n\nSubject: " + subject +
+                  "\n\nMessage:\n" + body +
+                  "\n\nNothing has been sent. Tap **Approve & Schedule** to save this exact campaign under Background Worker.\n\n[[APPROVE_CAMPAIGN:" + approvalId + ":" + due.toISOString() + ":schedule]]";
+                setMsgs(current => [...current, { role: "assistant", content: reply }]);
+                await persistMessage("assistant", reply);
+                return;
               }
               case "REX_PREPARE_CAMPAIGN": {
                 // Template writes are handled immediately below, after every
