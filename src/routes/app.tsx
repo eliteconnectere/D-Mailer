@@ -7474,7 +7474,7 @@ onExecuteCurrentCampaign={async () => {
             mode,
             engineStatus: engine,
             timeZone: typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC",
-            currentLocalTime: new Date().toISOString(),
+            currentLocalTime: new Date().toLocaleString("en-GB", { dateStyle: "full", timeStyle: "long" }),
             sendInFlight: sendLockRef.current,
             plan: entitlements?.plan ?? "free",
             promoActive: Boolean(entitlements?.promoActive),
