@@ -3349,11 +3349,11 @@ function removeCategory(kind: "duplicate" | "risky") {
     void refreshWorkerStatus();
   }, [signedIn, uid, entitlements?.backgroundWorker, refreshWorkerStatus]);
   useEffect(() => {
-    if (!signedIn || !uid || (!workerPreviewOpen && (menuView !== "backgroundWorker" || panel !== "menu"))) return;
+    if (!signedIn || !uid || menuView !== "backgroundWorker" || panel !== "menu") return;
     void refreshWorkerStatus();
     const timer = window.setInterval(() => { void refreshWorkerStatus(); }, 3_000);
     return () => { window.clearInterval(timer); };
-  }, [signedIn, uid, menuView, panel, workerPreviewOpen, refreshWorkerStatus]);
+  }, [signedIn, uid, menuView, panel, refreshWorkerStatus]);
 
   useEffect(() => {
     if (!signedIn || !uid) return;
