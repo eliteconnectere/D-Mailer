@@ -75,7 +75,7 @@ export const getBackgroundWorkerEvents = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: events, error } = await (supabaseAdmin as any).from("workspace_worker_events")
       .select("id,campaign_id,event_type,message,metadata,created_at")
-      .eq("user_id", context.userId).order("created_at", { ascending: false }).limit(data.limit);
+      .eq("user_id", context.userId).neq("event_type", "worker_heartbeat").order("created_at", { ascending: false }).limit(data.limit);
     if (error) throw new Error("Background Worker notifications could not be loaded.");
     return { events: events ?? [] };
   });
