@@ -4847,6 +4847,20 @@ function removeCategory(kind: "duplicate" | "risky") {
                           Removes the in-app notification list. Does not change sound or alert toggles.
                         </p>
                       </div>
+                      <div className="border-b border-line px-3.5 py-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[12.5px] font-bold text-ink">Background Worker notifications</span>
+                          <button type="button" onClick={() => void refreshWorkerEvents()} className="text-[10px] font-semibold text-brand">Refresh</button>
+                        </div>
+                        <div className="mt-2 max-h-48 space-y-2 overflow-y-auto">
+                          {workerEvents.length ? workerEvents.slice(0, 12).map((event) => (
+                            <div key={event.id} className="rounded-lg bg-soft/70 px-3 py-2">
+                              <p className="text-[11px] leading-relaxed text-ink">{event.message}</p>
+                              <p className="mt-1 text-[9px] text-ink-soft">{new Date(event.created_at).toLocaleString()}</p>
+                            </div>
+                          )) : <p className="text-[10.5px] text-ink-soft">Worker and campaign status notifications will appear here.</p>}
+                        </div>
+                      </div>
                       {NOTIFICATION_KINDS.map(([key, label]) => (
                         <div
                           key={key}
