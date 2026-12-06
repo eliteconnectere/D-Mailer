@@ -26,6 +26,7 @@ import {
   cancelScheduledWorkspaceCampaign,
   createOrResumeWorkspaceCampaign,
   getWorkspaceCampaignState,
+  getWorkspaceCampaignHistory,
   scheduleWorkspaceCampaign,
   pauseWorkspaceCampaign,
   resumeWorkspaceCampaign,
@@ -812,7 +813,7 @@ function Workspace() {
   // Railway Background Worker (all paid plans). Entitlement and toggle are server-verified.
   const [workerStatus, setWorkerStatus] = useState<BackgroundWorkerStatus | null>(null);
   const [workerBusy, setWorkerBusy] = useState(false);
-  const [workerCounts, setWorkerCounts] = useState<{ total: number; sent: number; pending: number; sending: number; uncertain: number; status: string; lastError: string | null } | null>(null);
+  const [workerCounts, setWorkerCounts] = useState<{ total: number; sent: number; pending: number; sending: number; uncertain: number; status: string; lastError: string | null; senderEmail?: string | null } | null>(null);
   const workerEventIdsSeenRef = useRef(new Set<string>());
   const workerEventsInitialisedRef = useRef(false);
   const workerEventsOwnerRef = useRef<string | null>(null);
@@ -824,7 +825,7 @@ function Workspace() {
   // It expires after 24 hours without activity in this workspace.
   useEffect(() => {
     if (!uid) return;
-    const emptyWorkerCounts = { total: 0, sent: 0, pending: 0, sending: 0, uncertain: 0, status: "idle", lastError: null as string | null };
+    const emptyWorkerCounts = { total: 0, sent: 0, pending: 0, sending: 0, uncertain: 0, status: "idle", lastError: null as string | null, senderEmail: null as string | null };
     const countsKey = `dm-worker-counts:${uid}`;
     const activityKey = `dm-worker-last-active:${uid}`;
     try {
@@ -1610,6 +1611,48 @@ function Workspace() {
     restore();
     return () => { cancelled = true; };
   }, [uid]);
+
+
+  // The canonical Supabase campaign ledger is the source of truth for tracker
+  // history. Restore it on every signed-in app load so completed Railway sends
+  // survive closing the browser and the device-only 24-hour cache expiring.
+  useEffect(() => {
+    if (!ready || !signedIn || !uid) return;
+    let cancelled = false;
+    void getWorkspaceCampaignHistory({ data: {} }).then((result) => {
+      if (cancelled) return;
+      const cloudRuns = result.runs as CampaignExecution[];
+      const cloudIds = new Set(cloudRuns.map((run) => run.id));
+      setCampaignRuns((previous) => {
+        const localOnly = previous.filter((run) => !cloudIds.has(run.id));
+        return [...cloudRuns, ...localOnly].slice(0, 20);
+      });
+      setCampaignHistory((previous) => {
+        const totals = new Map(previous.map((day) => [day.date, day.sent]));
+        for (const day of result.days ?? []) {
+          totals.set(day.date, Math.max(totals.get(day.date) ?? 0, Number(day.sent) || 0));
+        }
+        return [...totals.entries()].map(([date, sent]) => ({ date, sent }))
+          .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+      });
+      const latest = result.latestWorkerCounts;
+      if (latest && Date.now() - new Date(latest.updatedAt).getTime() < 24 * 60 * 60 * 1000) {
+        setWorkerCounts({
+          total: latest.total,
+          sent: latest.sent,
+          pending: latest.pending,
+          sending: latest.sending,
+          uncertain: latest.uncertain,
+          status: latest.status,
+          lastError: latest.lastError,
+          senderEmail: latest.senderEmail ?? null,
+        });
+      }
+    }).catch((error) => {
+      console.warn("[Campaign] Could not restore canonical campaign history.", error);
+    });
+    return () => { cancelled = true; };
+  }, [ready, signedIn, uid]);
 
   /* ---- subscription / trial state (server is authoritative) ---- */
   useEffect(() => {
@@ -3774,7 +3817,7 @@ function removeCategory(kind: "duplicate" | "risky") {
 
     // Create an execution ledger only after readiness and safety checks pass.
     const riskyEmails = new Set(recipients.filter(r => r.status === "risky").map(r => r.email.trim().toLowerCase()));
-    const runId = crypto.randomUUID();
+    const runId = persistentWorkspaceCampaignIdRef.current ?? crypto.randomUUID();
     const runStartedAt = new Date().toISOString();
     const initialSkipped: CampaignRecipientResult[] = inRange
       .filter(g => doneEmails.has(g.email.trim().toLowerCase()) || riskyEmails.has(g.email.trim().toLowerCase()))
@@ -4987,7 +5030,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                           <div className="mt-3 rounded-xl bg-background/70 p-2.5 text-[11px] text-ink-soft">
                             <span className="block font-semibold text-ink">Email delivery tracker · current campaign</span>
                             <span className="mt-1 block text-ink"><strong>{workerCounts.sent}</strong> confirmed sent of <strong>{workerCounts.total}</strong> total</span>
-                            <span className="mt-0.5 block">{workerCounts.pending} pending · {workerCounts.sending} in progress · {workerCounts.uncertain} need review</span>
+                            <span className="mt-0.5 block">{workerCounts.pending} pending · {workerCounts.sending} in progress · {workerCounts.uncertain} need review</span>{workerCounts.senderEmail && <span className="mt-1 block">Sent through: <strong className="text-ink">{workerCounts.senderEmail}</strong></span>}
                             {workerCounts.lastError && <span className="mt-1 block text-brand">{workerCounts.lastError}</span>}
                           </div>
                         )}
