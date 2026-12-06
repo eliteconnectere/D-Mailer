@@ -5061,7 +5061,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                             {workerStatus.scheduledCampaigns.map((campaign) => {
                               const localValue = new Date(new Date(campaign.scheduledAt).getTime() - new Date(campaign.scheduledAt).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
                               const value = scheduledTimeDrafts[campaign.id] ?? localValue;
-                              const scheduledFinishAt = new Date(new Date(campaign.scheduledAt).getTime() + Math.max(0, campaign.recipientCount - 1) * campaign.delaySeconds * 1000);
+                              const scheduledFinishAt = new Date(new Date(value).getTime() + Math.max(0, campaign.recipientCount - 1) * campaign.delaySeconds * 1000);
                               return (
                                 <div key={campaign.id} className="rounded-xl border border-line bg-background p-3">
                                   <div className="flex items-start justify-between gap-2">
