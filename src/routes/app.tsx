@@ -3528,7 +3528,7 @@ function removeCategory(kind: "duplicate" | "risky") {
         const state = await getWorkspaceCampaignState({ data: { campaignId } });
         if (disposed) return;
         const status = String(state.campaign.status);
-        setWorkerCounts({ total: state.total, sent: state.sent, pending: state.pending, sending: state.sending, uncertain: state.uncertain, status, lastError: state.campaign.last_error ?? null });
+        setWorkerCounts((current) => ({ total: state.total, sent: state.sent, pending: state.pending, sending: state.sending, uncertain: state.uncertain, status, lastError: state.campaign.last_error ?? null, senderEmail: current?.senderEmail ?? null }));
         const serverSent = new Set(state.recipients.filter((r) => r.status === "sent").map((r) => r.email));
         const newly = generatedRef.current.filter((g) => !g.sent && serverSent.has(g.email.trim().toLowerCase()));
         if (newly.length) {
@@ -5034,7 +5034,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                             {workerCounts.lastError && <span className="mt-1 block text-brand">{workerCounts.lastError}</span>}
                           </div>
                         )}
-                        <p className="mt-2 text-[10.5px] leading-relaxed text-ink-soft">The delivery tracker is saved on this device/browser and clears after 24 hours without activity. Your campaign, recipient and billing records remain stored online.</p>
+                        <p className="mt-2 text-[10.5px] leading-relaxed text-ink-soft">This 24-hour display is a device cache only. When you reopen D'Mailer, its counts are restored from the same online campaign and recipient records used by the sender.</p>
                       </div>
                       <div className="mx-auto max-w-2xl rounded-xl border border-line bg-background/70 p-3">
                         <div className="flex items-center justify-between gap-3">
