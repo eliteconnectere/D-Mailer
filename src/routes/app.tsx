@@ -5059,6 +5059,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                         )}
                         <p className="mt-2 text-[10.5px] leading-relaxed text-ink-soft">Campaign totals and recipient outcomes stay in your online campaign history. This browser cache is only an offline fallback.</p>
                       </div>
+                      {workerMode && (
                       <div className="mx-auto max-w-2xl rounded-xl border border-line bg-background/70 p-3">
                         <div className="flex items-center justify-between gap-3">
                           <span className="label-caps">Scheduled Campaigns</span>
@@ -5125,8 +5126,6 @@ function removeCategory(kind: "duplicate" | "risky") {
                           <p className="mt-2 text-[11px] text-ink-soft">No scheduled campaigns. Schedule an existing campaign from the workspace or ask Rex to schedule it.</p>
                         )}
                       </div>
-                      {workerMode && (
-
                       )}
                       {settingsSearch.trim() && (
                         <div className="border-b border-line px-3 pb-3">
