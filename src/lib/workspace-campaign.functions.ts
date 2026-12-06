@@ -84,10 +84,10 @@ function summarize(rows: Array<{ status: string; normalized_email: string }>) {
 
 async function ownedCampaign(db: any, userId: string, campaignId: string) {
   const { data, error } = await db.from("workspace_campaigns")
-    .select("id,status,last_mode,started_at").eq("id", campaignId).eq("user_id", userId).maybeSingle();
+    .select("id,status,last_mode,started_at,scheduled_at").eq("id", campaignId).eq("user_id", userId).maybeSingle();
   if (error) throw error;
   if (!data) throw new Error("Campaign not found.");
-  return data as { id: string; status: string; last_mode: string; started_at: string | null };
+  return data as { id: string; status: string; last_mode: string; started_at: string | null; scheduled_at: string | null };
 }
 
 async function requireWorker(userId: string, claims: unknown) {
@@ -273,13 +273,13 @@ export const updateWorkspaceCampaignDelay = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const campaign = await ownedCampaign(db, context.userId, data.campaignId);
-    if (!["ready", "running", "paused"].includes(campaign.status)) {
-      throw new Error("The sending interval can only be changed on an active campaign.");
+    if (!["ready", "scheduled", "running", "paused"].includes(campaign.status)) {
+      throw new Error("The sending interval can only be changed on a ready, scheduled or active campaign.");
     }
     const { data: updated, error } = await db.from("workspace_campaigns")
       .update({ delay_seconds: data.delaySeconds, updated_at: new Date().toISOString() })
       .eq("id", campaign.id).eq("user_id", context.userId)
-      .in("status", ["ready", "running", "paused"])
+      .in("status", ["ready", "scheduled", "running", "paused"])
       .select("id,delay_seconds,status").maybeSingle();
     if (error) throw error;
     if (!updated) throw new Error("The campaign changed state before its interval could be updated.");
@@ -296,13 +296,86 @@ export const getWorkspaceCampaignState = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const { data: campaign, error } = await db.from("workspace_campaigns")
-      .select("id,status,recipient_count,sent_count,last_mode,delay_seconds,group_visibility,permanent_send_protection,preferred_profile_id,started_at,paused_at,completed_at,last_error,created_at,updated_at")
+      .select("id,status,recipient_count,sent_count,last_mode,delay_seconds,group_visibility,permanent_send_protection,preferred_profile_id,started_at,scheduled_at,paused_at,completed_at,last_error,created_at,updated_at")
       .eq("id", data.campaignId).eq("user_id", context.userId).maybeSingle();
     if (error) throw error;
     if (!campaign) throw new Error("Campaign not found.");
     const statuses = await fetchAllRecipientRows(db, campaign.id);
     const recipients: CampaignRecipientStatus[] = statuses.map((r) => ({ email: String(r.normalized_email).toLowerCase(), status: r.status }));
     return { campaign, ...summarize(statuses), recipients };
+  });
+
+
+/**
+ * Schedule an already-persisted workspace campaign on the same canonical
+ * campaign row and recipient ledger. The Railway worker promotes it only
+ * when scheduled_at is due and the owner's Background Worker is enabled.
+ */
+export const scheduleWorkspaceCampaign = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { campaignId: string; scheduledAt: string }) => {
+    const campaignId = String(input?.campaignId ?? "").trim();
+    const scheduledAt = String(input?.scheduledAt ?? "").trim();
+    if (!/^[0-9a-f-]{36}$/i.test(campaignId)) throw new Error("A valid campaign ID is required.");
+    const due = new Date(scheduledAt);
+    if (!scheduledAt || !Number.isFinite(due.getTime())) throw new Error("Choose a valid date and time.");
+    if (due.getTime() < Date.now() + 30_000) throw new Error("Choose a schedule at least 30 seconds in the future.");
+    return { campaignId, scheduledAt: due.toISOString() };
+  })
+  .handler(async ({ data, context }) => {
+    await requireWorker(context.userId, context.claims);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const campaign = await ownedCampaign(db, context.userId, data.campaignId);
+    if (!["ready", "scheduled"].includes(campaign.status) || campaign.started_at) {
+      throw new Error("Only an unstarted ready campaign can be scheduled. A campaign that has started cannot be converted into a scheduled run.");
+    }
+    const rows = await fetchAllRecipientRows(db, campaign.id);
+    if (!rows.length || rows.some(row => row.status !== "pending")) {
+      throw new Error("This campaign is not an untouched pending campaign and cannot be scheduled safely.");
+    }
+    const now = new Date().toISOString();
+    const { data: updated, error } = await db.from("workspace_campaigns")
+      .update({ status: "scheduled", scheduled_at: data.scheduledAt, paused_at: null, last_error: null, updated_at: now })
+      .eq("id", campaign.id).eq("user_id", context.userId)
+      .in("status", ["ready", "scheduled"]).is("started_at", null)
+      .select("id,status,scheduled_at,subject,recipient_count").maybeSingle();
+    if (error) throw error;
+    if (!updated) throw new Error("The campaign changed state before it could be scheduled. Refresh the workspace and try again.");
+    await db.from("workspace_worker_events").insert({
+      user_id: context.userId, campaign_id: campaign.id, event_type: "campaign_scheduled",
+      message: "Campaign scheduled. The Background Worker will start it at the selected time.",
+      metadata: { scheduledAt: updated.scheduled_at, recipientCount: Number(updated.recipient_count ?? rows.length) },
+      created_at: now,
+    });
+    return { ok: true as const, campaignId: updated.id, status: updated.status, scheduledAt: updated.scheduled_at, recipientCount: Number(updated.recipient_count ?? rows.length) };
+  });
+
+/** Cancel only the future start; preserve the campaign row and all recipient records. */
+export const cancelScheduledWorkspaceCampaign = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { campaignId: string }) => {
+    const campaignId = String(input?.campaignId ?? "").trim();
+    if (!/^[0-9a-f-]{36}$/i.test(campaignId)) throw new Error("A valid campaign ID is required.");
+    return { campaignId };
+  })
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const now = new Date().toISOString();
+    const { data: updated, error } = await db.from("workspace_campaigns")
+      .update({ status: "ready", scheduled_at: null, updated_at: now, last_error: null })
+      .eq("id", data.campaignId).eq("user_id", context.userId)
+      .eq("status", "scheduled").is("started_at", null)
+      .select("id,status").maybeSingle();
+    if (error) throw error;
+    if (!updated) throw new Error("This campaign is no longer scheduled or has already started.");
+    await db.from("workspace_worker_events").insert({
+      user_id: context.userId, campaign_id: updated.id, event_type: "campaign_schedule_cancelled",
+      message: "The scheduled start was cancelled. The campaign and its recipients remain saved.",
+      metadata: {}, created_at: now,
+    });
+    return { ok: true as const, campaignId: updated.id, status: "ready" };
   });
 
 /** Hand a persisted campaign to the Railway Background Worker. ProMaxx only. */
@@ -318,6 +391,7 @@ export const startWorkspaceCampaign = createServerFn({ method: "POST" })
     const db = supabaseAdmin as any;
     const campaign = await ownedCampaign(db, context.userId, data.campaignId);
     if (campaign.status === "running") return { ok: true as const, status: "running" };
+    if (campaign.status === "scheduled") throw new Error("This campaign is scheduled. Cancel or change its schedule before starting it immediately.");
     if (campaign.status === "completed") throw new Error("This campaign has already completed.");
     const now = new Date().toISOString();
     const { data: updated, error } = await db.from("workspace_campaigns")
@@ -380,7 +454,7 @@ export const cancelWorkspaceCampaign = createServerFn({ method: "POST" })
     // Pending rows stay pending (never sent); history and sent rows are preserved.
     const { error } = await db.from("workspace_campaigns")
       .update({ status: "cancelled", paused_at: now, updated_at: now })
-      .eq("id", data.campaignId).eq("user_id", context.userId).in("status", ["ready", "running", "paused", "needs_review"]);
+      .eq("id", data.campaignId).eq("user_id", context.userId).in("status", ["ready", "scheduled", "running", "paused", "needs_review"]);
     if (error) throw error;
     return { ok: true as const, status: "cancelled" };
   });
