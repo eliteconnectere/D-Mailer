@@ -1575,7 +1575,7 @@ function Workspace() {
   useEffect(() => {
     if (!ready || !signedIn || !uid) return;
     let cancelled = false;
-    void getWorkspaceCampaignHistory({ data: {} }).then((result) => {
+    void getWorkspaceCampaignHistory({ data: {} }).then(async (result) => {
       if (cancelled) return;
       const cloudRuns = result.runs as CampaignExecution[];
       const cloudIds = new Set(cloudRuns.map((run) => run.id));
@@ -1619,9 +1619,24 @@ function Workspace() {
           lastError: null,
           senderEmail: trackedRun.senderEmail ?? null,
         });
+      } else if (trackedCampaignId) {
+        // History is capped for the history screen. Fetch the selected campaign
+        // directly so older campaigns still reconcile from the canonical ledger.
+        const state = await getWorkspaceCampaignState({ data: { campaignId: trackedCampaignId } });
+        if (cancelled) return;
+        setWorkerCounts({
+          campaignId: trackedCampaignId,
+          total: state.total,
+          sent: state.sent,
+          pending: state.pending,
+          sending: state.sending,
+          uncertain: state.uncertain,
+          status: String(state.campaign.status),
+          lastError: state.campaign.last_error ?? null,
+          senderEmail: null,
+        });
       } else {
-        // Even without a local campaign marker, retain the most recent canonical
-        // cloud result indefinitely; the 24-hour rule applies only to old UI cache.
+        // No selected campaign: keep the latest summary for the tracker panel only.
         const latest = result.latestWorkerCounts;
         if (latest) {
           setWorkerCounts({
