@@ -896,6 +896,16 @@ do not invent it.
                 description: "Use only after the actual subject and body have been written for the user's campaign. Inspect the signed-in user's active recipient list and current message as ordinary read-only context, then prepare a preview showing the exact subject, body and eligible recipient count. The application will show the preview first. A send approval is displayed only when the user's instruction explicitly asks to send, execute or start the campaign; a request to write, draft, show, review, edit, or say they may approve later is NOT a send instruction.",
                 parameters: { type: "OBJECT", properties: {}, required: [] }
               }, {
+                name: "schedule_campaign",
+                description: "Use when the user explicitly asks to schedule the active campaign in the current D'Mailer workspace for a specific future date and time. Do not create a new campaign or recipient list. Convert the requested local date/time into an ISO-8601 timestamp with the correct timezone offset. If the date or time is ambiguous, ask one concise clarification. Return a schedule preview only; the user must approve the exact campaign and scheduled time before it is saved. Scheduling never sends immediately.",
+                parameters: {
+                  type: "OBJECT",
+                  properties: {
+                    scheduled_at: { type: "STRING", description: "The exact future start date/time as an ISO-8601 timestamp with timezone offset." }
+                  },
+                  required: ["scheduled_at"]
+                }
+              }, {
                 name: "validate_recipients",
                 description: "Run the current workspace recipient validation when the user asks to validate, check, or clean the imported recipient list. This does not send messages.",
                 parameters: { type: "OBJECT", properties: {}, required: [] }
@@ -1214,6 +1224,16 @@ do not invent it.
           case "prepare_campaign":
             collectedMarkers.push("[[REX_PREPARE_CAMPAIGN]]");
             break;
+          case "schedule_campaign": {
+            const scheduledAt = String(args.scheduled_at ?? args.scheduledAt ?? "").trim();
+            const due = new Date(scheduledAt);
+            if (scheduledAt && Number.isFinite(due.getTime()) && due.getTime() >= Date.now() + 30_000) {
+              collectedMarkers.push(marker("REX_CAMPAIGN_SCHEDULE_PREVIEW", { scheduledAt: due.toISOString() }));
+            } else {
+              collectedMarkers.push(marker("REX_CAMPAIGN_SCHEDULE_NEEDS_TIME", {}));
+            }
+            break;
+          }
           case "control_campaign":
             if (["pause","resume","stop"].includes(String(args.action ?? ""))) collectedMarkers.push("[[REX_CONTROL_CAMPAIGN:" + String(args.action) + "]]");
             break;
