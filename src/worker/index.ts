@@ -230,26 +230,16 @@ class Worker {
         continue;
       }
       this.scheduledWaitingNotified.delete(campaign.id);
-      const { data: claimed, error: claimError } = await this.db.from("workspace_campaigns")
-        .update({
-          status: "running",
-          started_at: now,
-          paused_at: null,
-          completed_at: null,
-          last_error: null,
-          updated_at: now,
-        })
-        .eq("id", campaign.id)
-        .eq("user_id", campaign.user_id)
-        .eq("status", "scheduled")
-        .lte("scheduled_at", now)
-        .is("started_at", null)
-        .select("id")
-        .maybeSingle();
+      const { data: claimed, error: claimError } = await this.db.rpc("claim_due_workspace_campaign", {
+        p_campaign_id: campaign.id,
+      });
       if (claimError) {
         log("warn", "could not claim due scheduled campaign", { campaignId: campaign.id, code: claimError.code ?? null });
         continue;
       }
+      // The database function checks the live owner toggle in the same
+      // transaction as the scheduled -> running transition. If the owner
+      // turned the worker off after the entitlement check, this returns null.
       if (!claimed) continue;
       // The schedule promotion itself is the campaign-start notification.
       // Mark it as announced so the first delivery step does not send a duplicate.
