@@ -1849,7 +1849,7 @@ export function EliteAssist({
         }
         let toolReply = "";
         if (/\b(schedule|later|at a later time)\b/i.test(content)) {
-          toolReply = "I can prepare the campaign content and recipient preview now. Scheduling is a separate workflow; nothing has been scheduled or sent.";
+          toolReply = "I need the exact future date and time for the existing campaign. Nothing has been scheduled or sent.";
         } else if (!onPrepareCampaign || !onExecuteCurrentCampaign) {
           toolReply = "The campaign preparation workflow is not connected to this workspace session. Nothing was sent.";
         } else {
@@ -2669,8 +2669,11 @@ function AssistantReply({
       {actionExpired && <span role="status" className="mt-2 inline-flex rounded-full bg-soft px-3 py-1.5 text-[12px] font-semibold text-ink-soft">Expired — continued without approving. Ask again anytime — ask Rex to prepare it again.</span>}
       {campaignApproval && !alreadyApproved && (
         <div className="mt-2 rounded-xl border border-brand/40 bg-brand/5 p-3">
-          <p className="text-[12px] font-bold text-ink">Ready to send</p>
-          <p className="mt-1 text-[12px] text-ink-soft">Starts the <span className="font-semibold text-ink">current {modeLabel}</span> campaign (subject, body and recipient list) without switching modes. Tap Approve &amp; Send Now, or reply yes. If the message is wrong, tell Rex what to change first.</p>
+          <p className="text-[12px] font-bold text-ink">{campaignApproval[3] === "schedule" ? "Ready to schedule" : "Ready to send"}</p>
+          <p className="mt-1 text-[12px] text-ink-soft">{campaignApproval[3] === "schedule"
+            ? "Saves the existing " + modeLabel + " campaign and its recipient records under Background Worker. It will not send before " + new Date(campaignApproval[2]!).toLocaleString() + "."
+            : <>Starts the <span className="font-semibold text-ink">current {modeLabel}</span> campaign (subject, body and recipient list) without switching modes. Tap Approve &amp; Send Now. If the message is wrong, tell Rex what to change first.</>
+          }</p>
           <button
             type="button"
             onClick={() => onApproveCampaign(campaignApproval[1]!, campaignApproval[2]!, campaignApproval[3] === "schedule" ? "schedule" : "send")}
