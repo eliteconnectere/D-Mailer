@@ -246,6 +246,10 @@ class Worker {
         continue;
       }
       if (!claimed) continue;
+      // The schedule promotion itself is the campaign-start notification.
+      // Mark it as announced so the first delivery step does not send a duplicate.
+      this.seen.add(campaign.id);
+      this.started.add(campaign.id);
       await this.event(
         campaign.user_id,
         campaign.id,
