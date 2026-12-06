@@ -7196,6 +7196,7 @@ Please explain this feature and help me with it. Keep this as a discussion first
           }}
           resumeConversationId={rexResumeConversationId}
           onPrepareCampaign={prepareCurrentCampaignForRex}
+          onScheduleCurrentCampaign={scheduleCurrentCampaign}
 onExecuteCurrentCampaign={async () => {
             rangeConfirmedRef.current = true;
             const started = await startCampaign(true);
@@ -7472,6 +7473,8 @@ onExecuteCurrentCampaign={async () => {
           account={{
             mode,
             engineStatus: engine,
+            timeZone: typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC",
+            currentLocalTime: new Date().toISOString(),
             sendInFlight: sendLockRef.current,
             plan: entitlements?.plan ?? "free",
             promoActive: Boolean(entitlements?.promoActive),
