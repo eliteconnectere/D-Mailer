@@ -4256,7 +4256,7 @@ function removeCategory(kind: "duplicate" | "risky") {
               className="fixed inset-0 z-10 cursor-default bg-ink/5"
             />
             <div className={`pointer-events-none fixed z-20 mx-auto ${menuView === "accountDetails" || menuView === "subscription" || menuView === "backgroundWorker" ? "inset-0 z-50 max-w-none px-0" : "inset-x-0 top-[54px] max-w-xl px-4"}`}>
-              <div data-ec-menu-scroll="true" className={`pointer-events-auto overflow-y-auto overscroll-contain bg-white ${menuView === "accountDetails" || menuView === "subscription" ? "h-[100dvh] w-screen max-w-none max-h-[100dvh] overflow-x-hidden rounded-none border-0 shadow-none" : "ml-auto max-h-[calc(100dvh-70px)] w-[74%] origin-top-right animate-scale-in rounded-2xl border border-line shadow-[0_18px_44px_-26px_oklch(0.31_0.128_268/28%)]"}`}>
+              <div data-ec-menu-scroll="true" className={`pointer-events-auto overflow-y-auto overscroll-contain bg-white ${menuView === "accountDetails" || menuView === "subscription" || menuView === "backgroundWorker" ? "h-[100dvh] w-screen max-w-none max-h-[100dvh] overflow-x-hidden rounded-none border-0 shadow-none" : "ml-auto max-h-[calc(100dvh-70px)] w-[74%] origin-top-right animate-scale-in rounded-2xl border border-line shadow-[0_18px_44px_-26px_oklch(0.31_0.128_268/28%)]"}`}>
                                 {menuView === "root" && (
                   <div className="animate-fade-in">
                     <p className="label-caps px-3.5 py-2.5">Workspace menu</p>
