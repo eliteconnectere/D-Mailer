@@ -821,59 +821,15 @@ function Workspace() {
   const [scheduleAtInput, setScheduleAtInput] = useState("");
   const [scheduleSaving, setScheduleSaving] = useState(false);
   const [scheduledTimeDrafts, setScheduledTimeDrafts] = useState<Record<string, string>>({});
-  // Delivery tracker is temporary device-local convenience data, not billing data.
-  // It expires after 24 hours without activity in this workspace.
+  // Local storage is an offline fallback only. Canonical campaign counts and
+  // recipient outcomes are restored from Supabase and are never expired after 24h.
   useEffect(() => {
     if (!uid) return;
-    const emptyWorkerCounts = { total: 0, sent: 0, pending: 0, sending: 0, uncertain: 0, status: "idle", lastError: null as string | null, senderEmail: null as string | null };
     const countsKey = `dm-worker-counts:${uid}`;
-    const activityKey = `dm-worker-last-active:${uid}`;
     try {
       const saved = localStorage.getItem(countsKey);
-      const lastActive = Number(localStorage.getItem(activityKey) || 0);
-      const expired = !lastActive || Date.now() - lastActive >= 24 * 60 * 60 * 1000;
-      if (expired) {
-        setWorkerCounts(emptyWorkerCounts);
-        localStorage.setItem(countsKey, JSON.stringify(emptyWorkerCounts));
-      } else if (saved) {
-        setWorkerCounts(JSON.parse(saved));
-      } else {
-        setWorkerCounts(emptyWorkerCounts);
-      }
-    } catch { /* ignore invalid local tracker data */ }
-
-    const markWorkspaceActive = () => {
-      const now = Date.now();
-      try {
-        const lastActive = Number(localStorage.getItem(activityKey) || 0);
-        if (lastActive && now - lastActive >= 24 * 60 * 60 * 1000) {
-          setWorkerCounts(emptyWorkerCounts);
-          localStorage.setItem(countsKey, JSON.stringify(emptyWorkerCounts));
-        }
-        localStorage.setItem(activityKey, String(now));
-      } catch { /* keep activity tracking best-effort */ }
-    };
-    const activityEvents: Array<keyof WindowEventMap> = ["pointerdown", "keydown", "scroll", "focus"];
-    activityEvents.forEach((eventName) => window.addEventListener(eventName, markWorkspaceActive, { passive: true }));
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") markWorkspaceActive();
-    };
-    document.addEventListener("visibilitychange", handleVisibility);
-    const expiryTimer = window.setInterval(() => {
-      try {
-        const lastActive = Number(localStorage.getItem(activityKey) || 0);
-        if (lastActive && Date.now() - lastActive >= 24 * 60 * 60 * 1000) {
-          setWorkerCounts(emptyWorkerCounts);
-          localStorage.setItem(countsKey, JSON.stringify(emptyWorkerCounts));
-          localStorage.setItem(activityKey, String(Date.now()));
-        }
-      } catch { /* tracker expiry is best-effort if device storage is unavailable */ }
-    }, 60 * 1000);
-    return () => {
-      window.clearInterval(expiryTimer);
-      activityEvents.forEach((eventName) => window.removeEventListener(eventName, markWorkspaceActive));
-      document.removeEventListener("visibilitychange", handleVisibility);
-    };
+      if (saved) setWorkerCounts(JSON.parse(saved));
+    } catch { /* ignore invalid offline tracker cache */ }
   }, [uid]);
   useEffect(() => {
     if (!uid || !workerCounts) return;
@@ -1635,18 +1591,49 @@ function Workspace() {
         return [...totals.entries()].map(([date, sent]) => ({ date, sent }))
           .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
       });
-      const latest = result.latestWorkerCounts;
-      if (latest && Date.now() - new Date(latest.updatedAt).getTime() < 24 * 60 * 60 * 1000) {
+      // Reconcile the visible browser recipient list against the exact same
+      // campaign ID and recipient ledger used by Railway. This makes the main
+      // SENT / PENDING / QUEUED figures reflect actual delivery, not stale drafts.
+      const trackedCampaignId = persistentWorkspaceCampaignIdRef.current;
+      const trackedRun = trackedCampaignId
+        ? cloudRuns.find((run) => run.id === trackedCampaignId)
+        : undefined;
+      if (trackedRun) {
+        const outcomes = trackedRun.recipients ?? [];
+        const sentEmails = new Set(outcomes
+          .filter((row) => row.status === "sent")
+          .map((row) => row.email.trim().toLowerCase()));
+        const reconciled = generatedRef.current.map((row) =>
+          sentEmails.has(row.email.trim().toLowerCase()) ? { ...row, sent: true } : row
+        );
+        generatedRef.current = reconciled;
+        setGenerated(reconciled);
         setWorkerCounts({
-          total: latest.total,
-          sent: latest.sent,
-          pending: latest.pending,
-          sending: latest.sending,
-          uncertain: latest.uncertain,
-          status: latest.status,
-          lastError: latest.lastError,
-          senderEmail: latest.senderEmail ?? null,
+          total: trackedRun.targetCount,
+          sent: trackedRun.sentCount,
+          pending: outcomes.filter((row) => row.status === "pending").length,
+          sending: outcomes.filter((row) => row.status === "sending").length,
+          uncertain: outcomes.filter((row) => row.status === "uncertain").length,
+          status: trackedRun.status,
+          lastError: null,
+          senderEmail: trackedRun.senderEmail ?? null,
         });
+      } else {
+        // Even without a local campaign marker, retain the most recent canonical
+        // cloud result indefinitely; the 24-hour rule applies only to old UI cache.
+        const latest = result.latestWorkerCounts;
+        if (latest) {
+          setWorkerCounts({
+            total: latest.total,
+            sent: latest.sent,
+            pending: latest.pending,
+            sending: latest.sending,
+            uncertain: latest.uncertain,
+            status: latest.status,
+            lastError: latest.lastError,
+            senderEmail: latest.senderEmail ?? null,
+          });
+        }
       }
     }).catch((error) => {
       console.warn("[Campaign] Could not restore canonical campaign history.", error);
@@ -5034,7 +5021,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                             {workerCounts.lastError && <span className="mt-1 block text-brand">{workerCounts.lastError}</span>}
                           </div>
                         )}
-                        <p className="mt-2 text-[10.5px] leading-relaxed text-ink-soft">This 24-hour display is a device cache only. When you reopen D'Mailer, its counts are restored from the same online campaign and recipient records used by the sender.</p>
+                        <p className="mt-2 text-[10.5px] leading-relaxed text-ink-soft">Campaign totals and recipient outcomes stay in your online campaign history. This browser cache is only an offline fallback.</p>
                       </div>
                       <div className="mx-auto max-w-2xl rounded-xl border border-line bg-background/70 p-3">
                         <div className="flex items-center justify-between gap-3">
