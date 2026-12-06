@@ -225,10 +225,30 @@ describe("uncertain deliveries are never auto-retried", () => {
   });
 });
 
+describe("scheduled campaigns stay on the canonical workspace ledger", () => {
+  it("adds a scheduled state and due-time index to workspace_campaigns", () => {
+    const sql = readFileSync(path.resolve(__dirname, "../../supabase/migrations/20261206070000_schedule_workspace_campaigns_on_shared_ledger.sql"), "utf8");
+    expect(sql).toContain("ADD COLUMN IF NOT EXISTS scheduled_at timestamptz");
+    expect(sql).toContain("'scheduled'");
+    expect(sql).toContain("workspace_campaigns_scheduled_due_idx");
+    expect(sql).not.toMatch(/CREATE TABLE[^;]*(scheduled|schedule)/i);
+  });
+
+  it("atomically claims only due campaigns while the owner's worker toggle is enabled", () => {
+    const sql = readFileSync(path.resolve(__dirname, "../../supabase/migrations/20261206080000_atomic_claim_due_workspace_campaign.sql"), "utf8");
+    expect(sql).toContain("campaign.status = 'scheduled'");
+    expect(sql).toContain("campaign.scheduled_at <= now()");
+    expect(sql).toContain("campaign.started_at IS NULL");
+    expect(sql).toContain("worker_settings.enabled = true");
+    expect(sql).toContain("REVOKE ALL ON FUNCTION public.claim_due_workspace_campaign(uuid) FROM PUBLIC, anon, authenticated;");
+    expect(sql).toContain("GRANT EXECUTE ON FUNCTION public.claim_due_workspace_campaign(uuid) TO service_role;");
+  });
+});
+
 describe("pause / cancel stop new claims and sends", () => {
   it("only a running campaign may send", () => {
     expect(campaignAllowsSending("running")).toBe(true);
-    for (const status of ["paused", "cancelled", "completed", "ready", "needs_review", "failed", null, undefined]) {
+    for (const status of ["scheduled", "paused", "cancelled", "completed", "ready", "needs_review", "failed", null, undefined]) {
       expect(campaignAllowsSending(status)).toBe(false);
     }
   });
