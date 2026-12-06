@@ -3426,25 +3426,33 @@ function removeCategory(kind: "duplicate" | "risky") {
     return () => { window.clearInterval(timer); void supabase.removeChannel(channel); };
   }, [signedIn, uid, refreshWorkerEvents]);
 
-  async function changeCampaignDelay(seconds: number) {
+  async function changeCampaignDelay(seconds: number, campaignIdOverride?: string) {
     const next = Math.max(3, Math.min(8, Math.floor(seconds)));
     const previous = delay;
     setDelay(next);
     delayRef.current = next;
     persistWorkspaceNow();
     const active = workerStatus?.activeCampaign;
-    const campaignId = active?.id ?? persistentWorkspaceCampaignIdRef.current;
-    if (!campaignId || !workerDrivenRef.current) return;
+    const campaignId = campaignIdOverride ?? active?.id ?? persistentWorkspaceCampaignIdRef.current;
+    // Local-only drafts remember pace locally. Once a campaign has a canonical
+    // ID, every change writes to that same cloud row whether scheduled or running.
+    if (!campaignId) return;
     try {
       const result = await updateWorkspaceCampaignDelay({ data: { campaignId, delaySeconds: next } });
-      setWorkerStatus((current) => current?.activeCampaign && current.activeCampaign.id === campaignId
-        ? { ...current, activeCampaign: { ...current.activeCampaign, delaySeconds: result.delaySeconds } }
-        : current);
-      toast.success(`Campaign interval updated to ${result.delaySeconds} seconds.`);
+      setWorkerStatus((current) => {
+        if (!current) return current;
+        return {
+          ...current,
+          activeCampaign: current.activeCampaign?.id === campaignId ? { ...current.activeCampaign, delaySeconds: result.delaySeconds } : current.activeCampaign,
+          scheduledCampaigns: current.scheduledCampaigns.map((campaign) => campaign.id === campaignId ? { ...campaign, delaySeconds: result.delaySeconds } : campaign),
+        };
+      });
+      toast.success('Campaign interval updated to ' + result.delaySeconds + ' seconds.');
+      void refreshWorkerStatus();
     } catch (error) {
       setDelay(previous);
       delayRef.current = previous;
-      toast.error(error instanceof Error ? error.message : "Could not update the cloud campaign interval.");
+      toast.error(error instanceof Error ? error.message : 'Could not update the cloud campaign interval.');
     }
   }
 
@@ -5073,7 +5081,18 @@ function removeCategory(kind: "duplicate" | "risky") {
                                     </div>
                                     <span className="shrink-0 rounded-full bg-amber-100 px-2 py-1 text-[9px] font-bold text-amber-800">SCHEDULED</span>
                                   </div>
-                                  <label className="mt-2 block text-[10px] font-semibold text-ink-soft" htmlFor={"reschedule-" + campaign.id}>Change start time</label>
+                                  <div className="mt-3">
+                                    <p className="mb-1.5 text-[10px] font-semibold text-ink-soft">Sending speed · shared with workspace</p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {[3, 4, 5, 6, 7, 8].map((seconds) => (
+                                        <button key={seconds} type="button" onClick={() => {
+                                          if ((seconds === 3 || seconds === 4) && !premium && !entitlements?.communityPromo) { askUpgrade("3s and 4s delays require Premium or D'Mailer ProMaxx."); return; }
+                                          void changeCampaignDelay(seconds, campaign.id);
+                                        }} className={`min-h-8 rounded-full border px-3 text-[10px] font-semibold ${campaign.delaySeconds === seconds ? "border-brand bg-brand text-white" : "border-line text-ink"}`}>{seconds}s</button>
+                                      ))}
+                                    </div>
+                                  </div>
+                                  <label className="mt-3 block text-[10px] font-semibold text-ink-soft" htmlFor={"reschedule-" + campaign.id}>Change start time</label>
                                   <input
                                     id={"reschedule-" + campaign.id}
                                     type="datetime-local"
