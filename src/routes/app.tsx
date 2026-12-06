@@ -4993,6 +4993,34 @@ function removeCategory(kind: "duplicate" | "risky") {
                         )}
                         <p className="mt-2 text-[10.5px] leading-relaxed text-ink-soft">The delivery tracker is saved on this device/browser and clears after 24 hours without activity. Your campaign, recipient and billing records remain stored online.</p>
                       </div>
+                      <div className="mx-auto max-w-2xl rounded-xl border border-brand/25 bg-brand/5 p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-[12px] font-semibold text-ink">Manual campaign scheduling</p>
+                            <p className="mt-0.5 text-[10.5px] leading-relaxed text-ink-soft">Choose your own date and time for the prepared campaign. This works independently of Rex AI.</p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={!workerStatus?.enabled || !validated || generated.length === 0 || engine === "sending" || engine === "paused"}
+                            onClick={() => {
+                              setPanel("none");
+                              setMenuView("root");
+                              setScheduleDialogOpen(true);
+                              setScheduleAtInput("");
+                              window.setTimeout(() => document.getElementById("workspace-campaign-scheduled-at")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+                            }}
+                            className="min-h-10 shrink-0 rounded-full bg-brand px-4 text-[11px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            <Timer className="mr-1.5 inline size-3.5" /> Schedule manually
+                          </button>
+                        </div>
+                        {(!validated || generated.length === 0) && (
+                          <p className="mt-2 text-[10px] text-ink-soft">Prepare and validate a campaign in the main workspace first; then return here to schedule it.</p>
+                        )}
+                        {!workerStatus?.enabled && (
+                          <p className="mt-1 text-[10px] text-ink-soft">Turn on Background Worker to enable scheduled cloud delivery.</p>
+                        )}
+                      </div>
                       <div className="mx-auto max-w-2xl rounded-xl border border-line bg-background/70 p-3">
                         <div className="flex items-center justify-between gap-3">
                           <span className="label-caps">Scheduled Campaigns</span>
