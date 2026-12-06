@@ -5125,6 +5125,710 @@ function removeCategory(kind: "duplicate" | "risky") {
                           <p className="mt-2 text-[11px] text-ink-soft">No scheduled campaigns. Schedule an existing campaign from the workspace or ask Rex to schedule it.</p>
                         )}
                       </div>
+                      {workerMode && (
+
+                      )}
+                      {settingsSearch.trim() && (
+                        <div className="border-b border-line px-3 pb-3">
+                          {applicationSearchResults.map((result) => (
+                            <button
+                              key={result.place}
+                              type="button"
+                              onClick={() => {
+                                setSettingsSearch("");
+                                if (result.place.startsWith("settings-search-")) {
+                                  const match = settingsSearchItems.find(([label]) => result.place.endsWith(label.toLowerCase().replace(/[^a-z0-9]+/g, "-")));
+                                  if (match) {
+                                    if (match[2] === "accountDetails") {
+                                      setAccountInitialPage(match[0] === "Change Password" ? "changePassword" : match[0] === "Reset Password" ? "resetPassword" : "overview");
+                                    }
+                                    if (match[2] === "subscription") setSubscriptionReturnTo("settings");
+                                    if (match[0] === "Ambient Effects") {
+                                      openFeatureStudio("nightMode");
+                                      return;
+                                    }
+                                    if (match[0] === "Appearance Studio") {
+                                      setStudioReturnToMenuView(rememberMenuView());
+                                      setStudioOpen(true);
+                                      setPanel("none");
+                                      return;
+                                    }
+                                    setMenuView(match[2]);
+                                  }
+                                  return;
+                                }
+                                handleRexNavigation(result.place as AssistPlace);
+                              }}
+                              className="flex min-h-14 w-full items-center gap-2 rounded-lg px-2 text-left active:bg-soft"
+                            >
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-[13px] font-semibold text-ink">{result.label}</span>
+                                <span className="block truncate text-[11px] text-ink-soft">{result.purpose}</span>
+                              </span>
+                              <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wide text-ink-soft">{result.kind}</span>
+                            </button>
+                          ))}
+                          {applicationSearchResults.length === 0 && <p className="px-2 py-2 text-[12px] text-ink-soft">No matching destinations. Try describing what you want to do, or ask Rex in your own words.</p>}
+                        </div>
+                      )}
+                      <MenuRow
+                        icon={ShieldCheck}
+                        label="Duplicate-Send Protection"
+                        sub="Permanent duplicate protection and Gmail rotation"
+                        onClick={() => setMenuView("campaignProtection")}
+                      />
+                      <MenuRow
+                        icon={Server}
+                        label="Background Worker"
+                        sub="Keep campaigns sending while the app is closed"
+                        badge={!entitlements?.backgroundWorker ? "Paid plan" : workerStatus?.enabled ? "Active" : "Off"}
+                        onClick={() => setMenuView("backgroundWorker")}
+                      />
+                      <MenuRow
+                        icon={ClipboardList}
+                        label="Saved Recipient Lists"
+                        sub={`${smartFillHistory.length}/3 saved email sets`}
+                        onClick={() => setMenuView("history")}
+                      />
+                      <MenuRow
+                        icon={BellRing}
+                        label="Notifications & Sounds"
+                        sub="Choose which system events notify you"
+                        onClick={() => setMenuView("notifications")}
+                      />
+                      <MenuRow
+                        icon={Waves}
+                        label="Ambient Effects"
+                        sub="Colours, speed and edge coverage"
+                        onClick={() => {
+                          if (!canCustomize) {
+                            askUpgrade("Ambient Effects is a D'Mailer ProMaxx feature.", true);
+                            return;
+                          }
+                          openFeatureStudio("nightMode");
+                        }}
+                      />
+                      {rexEligible && (
+                      <MenuRow
+                        icon={Bot}
+                        label="Rex Studio"
+                        sub="Rex automation and device-local conversation memory"
+                        onClick={() => {
+                          setRexStudioReturnToMenuView(rememberMenuView());
+                          setRexStudioOpen(true);
+                          setPanel("none");
+                        }}
+                      />
+                      )}
+                      <MenuRow
+                        icon={MessageCircle}
+                        label="Chat Settings"
+                        sub={
+                          chatEligible
+                            ? "Chat username, chat sounds and message options"
+                            : "Private Chat is Premium and ProMaxx"
+                        }
+                        onClick={() => {
+                          if (!chatEligible) {
+                            askUpgrade("Private Chat is a Premium and D'Mailer ProMaxx feature.", true);
+                            return;
+                          }
+                          setChatSettingsReturnToMenuView(rememberMenuView());
+                          setChatSettingsOpen(true);
+                          setPanel("none");
+                        }}
+                      />
+<MenuRow
+                        icon={Share2}
+                        label="Hotspot"
+                        sub="Share subscription benefits; Gmail slots and Chat Energy are shared"
+                        onClick={() => {
+                          setTeamReturnToMenuView(rememberMenuView());
+                          setTeamOpen(true);
+                          setPanel("none");
+                        }}
+                      />
+                      <MenuToggle
+                        icon={RouteIcon}
+                        label="Guided Tour"
+                        on={!tipsOff}
+                        onClick={() => {
+                          const turnOn = tipsOff;
+                          setTourEnabled(turnOn);
+                          setTipsOff(!turnOn);
+                          toast.info(turnOn ? "Guided Tour turned on" : "Guided Tour turned off");
+                        }}
+                      />
+                      <MenuRow
+                        icon={Target}
+                        label="Campaign Range Size"
+                        sub={`Default campaign range: ${defaultScope} recipients`}
+                        onClick={() => setMenuView("scope")}
+                      />
+                      <MenuRow
+                        icon={MessageSquareWarning}
+                        label="Support & Appeals"
+                        sub="Send a complaint, question or appeal to D'Mailer support"
+                        onClick={() => { setAppealsReturnToMenuView(rememberMenuView()); setAppealsOpen(true); setPanel("none"); }}
+                      />
+                      <MenuRow
+                        icon={Wrench}
+                        label="Feature Controls"
+                        sub="Smart Fill, tracker, planner and sending modes"
+                        onClick={() => setMenuView("tools")}
+                      />
+                      <MenuRow
+                        icon={PanelsTopLeft}
+                        label="Appearance Studio"
+                        sub={canCustomize ? "Colours, type, shape and density" : "D'Mailer ProMaxx"}
+                        onClick={() => {
+                          setStudioReturnToMenuView(rememberMenuView());
+                          setStudioOpen(true);
+                          setPanel("none");
+                        }}
+                      />
+                      {!GOOGLE_REVIEW_MODE && (
+                        <MenuRow
+                          icon={WalletCards}
+                          label="Subscription"
+                          sub={
+                            entitlements?.plan && entitlements.plan !== "free"
+                              ? (entitlements.plan === "promaxx" ? "D'Mailer ProMaxx active" : entitlements.plan.charAt(0).toUpperCase() + entitlements.plan.slice(1) + " active")
+                              : entitlements?.trialActive
+                                ? "Free trial running"
+                                : "Free plan"
+                          }
+                          onClick={() => { setSubscriptionReturnTo("settings"); setMenuView("subscription"); }}
+                        />
+                      )}
+                      <MenuRow
+                        icon={FileDown}
+                        label="Export Campaign Data"
+                        dataAttr="data-ec-menu-export"
+                        sub="Download campaign logs"
+                        onClick={exportCsv}
+                      />
+                      <MenuRow
+                        icon={Brush}
+                        label="Clear Activity History"
+                        sub="Clear recorded workspace activity without changing campaigns"
+                        onClick={() => {
+                          setNotes([]);
+                          toast.success("Activity history cleared");
+                        }}
+                      />
+                      <MenuRow
+                        icon={Trash2}
+                        label="Erase Data"
+                        dataAttr="data-ec-menu-erase"
+                        sub="30-minute delay, cancel option, then full personal-data decision"
+                        danger
+                        onClick={() => setEraseWarningOpen(true)}
+                      />
+                      <MenuRow
+                        icon={UserRoundCog}
+                        label="Account Management"
+                        sub="Login email, password security and account removal"
+                        onClick={() => { setAccountInitialPage("overview"); setMenuView("accountDetails"); }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {menuView === "accountDetails" && (
+                  <AccountDetailsPanel
+                    email={userEmail ?? ""}
+                    profileName={googleProfile.name}
+                    profileAvatarUrl={googleProfile.avatarUrl}
+                    entitlements={entitlements}
+                    onBack={() => setMenuView("settings")}
+                    onOpenSubscription={() => { setSubscriptionReturnTo("accountDetails"); setMenuView("subscription"); }}
+                    initialPage={accountInitialPage}
+                    onDeleteAccount={() => setAccountDeleteWarningOpen(true)}
+                  />
+                )}
+
+                {menuView === "scope" && (
+                  <div className="animate-fade-in">
+                    <button
+                      onClick={() => setMenuView("settings")}
+                      className="flex w-full items-center gap-2 px-3.5 py-2.5"
+                    >
+                      <ChevronLeft className="size-3.5 text-brand" />
+                      <FeatureAvatar label="Campaign Range Size" size={30} />
+                      <span className="label-caps">Campaign Range Size</span>
+                    </button>
+                    <div className="space-y-2 border-t border-line p-3">
+                      <p className="text-[11.5px] leading-snug text-ink-soft">
+                        Sets the recipient-count limit for a campaign. New campaigns start from
+                        the default. You can set a different limit for the current campaign. This is separate from the workspace range, which selects starting and ending recipient positions.
+                      </p>
+                      <label className="block text-[11.5px] font-semibold text-ink">
+                        Default campaign range size
+                        <input
+                          type="number"
+                          min={1}
+                          value={defaultScope}
+                          onChange={(e) => setDefaultScope(Math.max(1, Number(e.target.value) || 1))}
+                          className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-[12.5px] outline-none"
+                        />
+                      </label>
+                      <label className="block text-[11.5px] font-semibold text-ink">
+                        Current campaign range size
+                        <input
+                          type="number"
+                          min={1}
+                          value={scope}
+                          onChange={(e) => {
+                            const n = Math.max(1, Number(e.target.value) || 1);
+                            setScope(n);
+                            setTo(n);
+                          }}
+                          className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-[12.5px] outline-none"
+                        />
+                      </label>
+                      <button
+                        onClick={() => {
+                          setScope(defaultScope);
+                          setTo(defaultScope);
+                        }}
+                        className="w-full rounded-full border border-line py-2 text-[12.5px] font-semibold text-ink"
+                      >
+                        Use the default for this campaign
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {menuView === "history" && (
+                  <div className="animate-fade-in">
+                    <button
+                      onClick={() => setMenuView("settings")}
+                      className="flex w-full items-center gap-2 px-3.5 py-2.5"
+                    >
+                      <ChevronLeft className="size-3.5 text-brand" />
+                      <FeatureAvatar label="Saved recipient lists" size={30} />
+                      <span className="label-caps">Saved recipient lists</span>
+                    </button>
+                    <div className="border-t border-line">
+                      {smartFillHistory.length === 0 ? (
+                        <p className="px-3.5 py-4 text-center text-[12px] text-ink-soft">
+                          No saved email sets yet. The last three lists you validate are kept here.
+                        </p>
+                      ) : (
+                        smartFillHistory.map((s) => (
+                          <button
+                            key={s.savedAt}
+                            onClick={() => {
+                              setRaw(s.emails);
+                              setRecipients([]);
+                              setValidated(false);
+                              setEditing(true);
+                              setGenerated([]);
+                              setPanel("none");
+                            }}
+                            className="flex w-full items-center gap-2 border-b border-line px-3.5 py-2.5 text-left last:border-b-0"
+                          >
+                            <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-ink">
+                              {s.name}
+                            </span>
+                            <span className="shrink-0 text-[11.5px] text-ink-soft">
+                              {s.count.toLocaleString()}
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+
+
+                {menuView === "notifications" && (
+                  <div className="animate-fade-in">
+                    <button
+                      onClick={() => setMenuView("settings")}
+                      className="flex w-full items-center gap-2 px-3.5 py-2.5"
+                    >
+                      <ChevronLeft className="size-3.5 text-brand" />
+                      <FeatureAvatar label="Notifications & Sounds" size={30} />
+                      <span className="label-caps">Notifications & Sounds</span>
+                    </button>
+                    <div className="max-h-[420px] overflow-y-auto border-t border-line">
+                      <div className="border-b border-line bg-brand-soft px-3.5 py-3">
+                        <div className="flex items-start gap-2.5">
+                          <Bell className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
+                          <div className="min-w-0 flex-1">
+                            <span className="block text-[13px] font-semibold text-ink">Set up phone alerts</span>
+                            <span className="mt-0.5 block text-[11px] leading-relaxed text-ink-soft">
+                              Tap Enable, choose Allow, then keep notifications enabled for the installed app in iPhone Settings.
+                            </span>
+                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const permission = await requestNotificationPermission();
+                                  setAlertPermission(permission);
+                                  if (permission === "granted") {
+                                    void showSystemNotification("D'Mailer", "Phone alerts are enabled.");
+                                    toast.success("Phone alerts enabled");
+                                  } else if (permission === "denied") {
+                                    toast.error("Open iPhone Settings → Notifications → D'Mailer and allow alerts.");
+                                  }
+                                }}
+                                disabled={alertPermission === "granted" || alertPermission === "unsupported"}
+                                className="min-h-11 rounded-full bg-brand px-3.5 text-[11px] font-bold text-white disabled:opacity-50"
+                              >
+                                {alertPermission === "granted" ? "Enabled" : alertPermission === "unsupported" ? "Not supported here" : "Enable phone alerts"}
+                              </button>
+                              {alertPermission === "denied" && (
+                                <span className="text-[10.5px] font-semibold text-brand">Settings must be opened manually on iPhone.</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 border-b border-line px-3.5 py-3">
+                        <span className="min-w-0 pr-2">
+                          <span className="block text-[12.5px] font-semibold text-ink">Phone alerts</span>
+                          <span className="block text-[11px] text-ink-soft">
+                            Show an iPhone system alert for important events
+                          </span>
+                        </span>
+                        <span className="shrink-0 rounded-full bg-soft px-2.5 py-1 text-[10px] font-bold text-ink-soft">
+                          {alertPermission === "granted" ? "ALLOWED" : alertPermission === "denied" ? "BLOCKED" : alertPermission === "unsupported" ? "UNAVAILABLE" : "NOT SET UP"}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 border-b border-line px-3.5 py-3">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <Volume2 className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                          <span>
+                            <span className="block text-[12.5px] font-semibold text-ink">Notification sound</span>
+                            <span className="block text-[11px] text-ink-soft">Choose the alert tone used for important events</span>
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playSound(settings.notificationSound, settings.sounds);
+                              vibrate([45, 35, 45], settings.vibration);
+                            }}
+                            className="min-h-11 rounded-full border border-line px-3 text-[11px] font-semibold text-ink"
+                            aria-label="Test notification sound"
+                          >
+                            Test
+                          </button>
+                          <Toggle
+                            on={settings.sounds}
+                            onClick={() => settings.sounds ? requestSettingOff("sounds") : updateSettings({ sounds: true })}
+                          />
+                        </span>
+                      </div>
+                      <div className="border-b border-line px-3.5 py-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <span>
+                            <span className="block text-[12.5px] font-semibold text-ink">Alert tone</span>
+                            <span className="block text-[11px] text-ink-soft">Note, Bell, or Popcorn</span>
+                          </span>
+                          <select
+                            aria-label="Alert tone"
+                            value={settings.notificationSound}
+                            onChange={(event) => updateSettings({ notificationSound: event.target.value as AppSettings["notificationSound"] })}
+                            className="min-h-11 rounded-lg border border-line bg-white px-2 text-[16px] font-semibold text-ink"
+                          >
+                            <option value="note">Note</option>
+                            <option value="bell">Bell</option>
+                            <option value="popcorn">Popcorn</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 border-b border-line px-3.5 py-3">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <Send className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                          <span>
+                            <span className="block text-[12.5px] font-semibold text-ink">Sending sound</span>
+                            <span className="block text-[11px] text-ink-soft">Play one short sound after each email sends</span>
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              unlockAudioFromGesture();
+                              const audioStarted = await playSendSound(settings.sendingSoundVariant, true);
+                              if (!audioStarted) {
+                                toast.warning("Sound playback is blocked on this device. Keep D'Mailer open, tap Test again, and check your phone's silent mode and media volume.");
+                              }
+                            }}
+                            className="min-h-11 rounded-full border border-line px-3 text-[11px] font-semibold text-ink"
+                            aria-label="Test sending sound"
+                          >
+                            Test
+                          </button>
+                          <Toggle
+                            on={settings.sendingSound}
+                            onClick={() => {
+                              if (settings.sendingSound) {
+                                requestSettingOff("sendingSound");
+                              } else {
+                                unlockAudioFromGesture();
+                                updateSettings({ sendingSound: true });
+                                void playSendSound(settings.sendingSoundVariant, true).then((audioStarted) => {
+                                  if (!audioStarted) toast.warning("Sound playback is blocked on this device. Tap Sending sound → Test after allowing audio.");
+                                });
+                              }
+                            }}
+                          />
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 border-b border-line px-3.5 py-3">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="flex size-4 shrink-0 items-center justify-center text-brand" aria-hidden="true">◌</span>
+                          <span>
+                            <span className="block text-[12.5px] font-semibold text-ink">Vibration</span>
+                            <span className="block text-[11px] text-ink-soft">Add haptic feedback where supported</span>
+                          </span>
+                        </span>
+                          <Toggle
+                            on={settings.vibration}
+                            onClick={() => updateSettings({ vibration: !settings.vibration })}
+                          />
+                      </div>
+                      
+                      <div className="border-b border-line px-3.5 py-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!window.confirm("Clear all activity notifications shown under the bell?")) return;
+                            setNotes([]);
+                            toast.success("Notifications cleared");
+                          }}
+                          className="w-full rounded-xl border border-line bg-soft py-2.5 text-[12.5px] font-semibold text-ink"
+                        >
+                          Clear activity notifications
+                        </button>
+                        <p className="mt-1.5 text-[11px] leading-snug text-ink-soft">
+                          Removes the in-app notification list. Does not change sound or alert toggles.
+                        </p>
+                      </div>
+                      {NOTIFICATION_KINDS.map(([key, label]) => (
+                        <div
+                          key={key}
+                          className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                        >
+                          <span className="text-[12.5px] font-semibold text-ink">{label}</span>
+                          <Toggle
+                            on={settings.notifications[key]}
+                            onClick={() =>
+                              updateSettings({
+                                notifications: {
+                                  ...settings.notifications,
+                                  [key]: !settings.notifications[key],
+                                },
+                              })
+                            }
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {menuView === "campaignProtection" && (
+                  <div className="animate-fade-in">
+<button onClick={() => setMenuView("settings")} className="flex w-full items-center gap-2 px-3.5 py-2.5">
+  <ChevronLeft className="size-3.5 text-brand" />
+                      <FeatureAvatar label="Settings / Duplicate-Send Protection" size={30} />
+                      <span className="label-caps">Settings / Duplicate-Send Protection</span>
+  </button>
+                    <div className="border-t border-line p-4 sm:p-6">
+                      <div className="mx-auto max-w-2xl rounded-[2rem] border border-brand/30 bg-brand/5 p-5 shadow-[0_18px_50px_rgba(39,64,180,0.12)] sm:p-8">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[18px] font-bold leading-tight text-ink sm:text-[22px]">Permanent duplicate protection</span>
+                          <span className="rounded-full border border-brand/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Active</span>
+                        </div>
+                        <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">Prevents the same recipient, subject, and message from being sent again across Gmail rotation, refreshing, and revalidation. Validating again keeps protected sends marked as sent and resumes from the first pending recipient.</p>
+                        <label className="mt-3 flex min-h-11 items-center gap-3 text-[12px] font-semibold text-ink">
+                          <input type="checkbox" checked={permanentSendProtection} disabled readOnly className="size-4 accent-brand" />
+                          Enable permanent protection
+                        </label>
+                        <button type="button" onClick={() => setShowProtectionDetails((value) => !value)} className="mt-2 min-h-11 text-[11px] font-semibold text-brand underline underline-offset-2">{showProtectionDetails ? "Hide details" : "Learn more"}</button>
+                        {showProtectionDetails && <div className="mt-2 rounded-lg bg-background/70 p-2.5 text-[11px] leading-relaxed text-ink-soft">The protection stores a unique record of the recipient, subject, and message. If one Gmail account is exhausted, sending rotates to the next eligible account, but the unique record remains shared across the whole campaign so another account cannot duplicate it.</div>}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {menuView === "backgroundWorker" && (
+                  <div className="animate-fade-in">
+                    <button onClick={() => setMenuView("settings")} className="flex w-full items-center gap-2 px-3.5 py-2.5">
+                      <ChevronLeft className="size-3.5 text-brand" />
+                      <FeatureAvatar label="Background Worker" size={30} />
+                      <span className="label-caps">Settings / Background Worker</span>
+                    </button>
+                    <div className="space-y-3 border-t border-line p-4 sm:p-6">
+                      <div className="mx-auto max-w-2xl rounded-[2rem] border border-brand/30 bg-brand/5 p-5 shadow-[0_18px_50px_rgba(39,64,180,0.12)] sm:p-8">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-2 text-[18px] font-bold leading-tight text-ink sm:text-[22px]">
+                            <FeatureAvatar label="Background Worker" size={36} /> Background Worker
+                          </span>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            !entitlements?.backgroundWorker ? "border border-brand/40 text-brand" : workerStatus?.enabled ? "bg-emerald-600 text-white" : "bg-soft text-ink-soft"
+                          }`}>{!entitlements?.backgroundWorker ? "Paid plan" : workerStatus?.enabled ? "Active" : "Off"}</span>
+                        </div>
+                        <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
+                          Send your campaigns and get on with your day. Once your campaign has been started with the Background Worker, you are free to leave D'Mailer, close your browser, go offline, or even switch off your phone. Your campaign keeps sending while you focus on other things — no need to stay online or keep your device running. Come back whenever you like to see how many emails have been sent and what is still pending, or pause, continue, or stop the campaign. Your work keeps moving even when you step away.
+                        </p>
+                        {entitlements?.backgroundWorker ? (
+                          <button
+                            type="button"
+                            disabled={workerBusy}
+                            onClick={() => void toggleBackgroundWorker(!workerStatus?.enabled)}
+                            className="mt-3 flex min-h-11 w-full items-center justify-between rounded-xl border border-line bg-background px-3 text-[13px] font-semibold text-ink disabled:opacity-60"
+                          >
+                            <span>{workerBusy ? "Updating…" : "Send while the app is closed"}</span>
+                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${workerStatus?.enabled ? "bg-brand text-white" : "bg-soft text-ink-soft"}`}>{workerStatus?.enabled ? "ON" : "OFF"}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => { setSubscriptionReturnTo("settings"); setMenuView("subscription"); }}
+                            className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-brand px-3 text-[13px] font-semibold text-white"
+                          >
+                            <Lock className="size-3.5" /> Choose a paid plan to unlock
+                          </button>
+                        )}
+                        <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-ink-soft">
+                          <div className="rounded-xl bg-background/70 p-2.5">
+                            <span className="block font-semibold text-ink">Worker connection</span>
+                            <span className="capitalize">{workerStatus?.liveStatus ?? "unknown"}</span>
+                            <span className="block text-[10px]">{workerStatus?.lastSeenAt ? `Updated ${new Date(workerStatus.lastSeenAt).toLocaleTimeString()}` : "Waiting for worker heartbeat"}</span>
+                          </div>
+                          <div className="rounded-xl bg-background/70 p-2.5">
+                            <span className="block font-semibold text-ink">Running campaigns</span>
+                            {workerStatus?.runningCampaigns ?? 0}
+                          </div>
+                        </div>
+                        {workerStatus?.activeCampaign && (
+                          <div className="mt-3 rounded-2xl border border-brand/25 bg-background p-3">
+                            <div className="flex items-center gap-2">
+                              <FeatureAvatar label="Campaign execution" size={34} />
+                              <div className="min-w-0 flex-1">
+                                <span className="block text-[12px] font-bold text-ink">Campaign execution</span>
+                                <span className="block truncate text-[10px] text-ink-soft">{workerStatus.activeCampaign.subject || "Active email campaign"}</span>
+                              </div>
+                              <span className="rounded-full bg-brand/10 px-2 py-1 text-[10px] font-bold capitalize text-brand">{workerStatus.activeCampaign.status}</span>
+                            </div>
+                            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                              <div className="rounded-lg bg-soft/60 p-2"><strong className="block text-[15px] text-ink">{workerStatus.activeCampaign.sentCount}</strong><span className="text-[9px] text-ink-soft">Sent</span></div>
+                              <div className="rounded-lg bg-soft/60 p-2"><strong className="block text-[15px] text-ink">{Math.max(0, workerStatus.activeCampaign.recipientCount-workerStatus.activeCampaign.sentCount)}</strong><span className="text-[9px] text-ink-soft">Remaining</span></div>
+                              <div className="rounded-lg bg-soft/60 p-2"><strong className="block text-[15px] text-ink">{workerStatus.activeCampaign.delaySeconds}s</strong><span className="text-[9px] text-ink-soft">Send interval</span></div>
+                            </div>
+                            <p className="mt-2 rounded-lg bg-brand/5 px-3 py-2 text-[10.5px] leading-relaxed text-ink-soft">
+                              Estimated completion: <strong className="text-ink">{new Date(Date.now() + Math.max(0, workerStatus.activeCampaign.recipientCount-workerStatus.activeCampaign.sentCount-1) * workerStatus.activeCampaign.delaySeconds * 1000).toLocaleString()}</strong>
+                              <span className="block">Based on the remaining recipients and {workerStatus.activeCampaign.delaySeconds}-second send interval; actual completion can vary with Gmail response times, retries or pauses.</span>
+                            </p>
+                            <p className="mt-2 text-[10px] text-ink-soft">Live cloud campaign. Change the interval here or in the campaign pace controls; the worker applies the new pace without creating another campaign.</p>
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              {[3, 4, 5, 6, 7, 8].map((seconds) => (
+                                <button key={seconds} type="button" onClick={() => {
+                                    if ((seconds === 3 || seconds === 4) && !premium && !entitlements?.communityPromo) {
+                                      askUpgrade("3s and 4s delays require Premium or D'Mailer ProMaxx.");
+                                      return;
+                                    }
+                                    void changeCampaignDelay(seconds);
+                                  }}
+                                  className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${workerStatus.activeCampaign?.delaySeconds === seconds ? "border-brand bg-brand text-white" : "border-line text-ink"}`}>
+                                  {seconds}s
+                                </button>
+                              ))}
+                            </div>
+                            <div className="mt-3 grid grid-cols-2 gap-2">
+                              {workerStatus.activeCampaign.status === "running" ? (
+                                <button type="button" onClick={() => pauseCampaign()} className="min-h-10 rounded-lg border border-line px-3 text-[11px] font-semibold text-ink">Pause campaign</button>
+                              ) : (
+                                <button type="button" onClick={() => resumePausedCampaign("manual")} className="min-h-10 rounded-lg bg-brand px-3 text-[11px] font-semibold text-white">Resume campaign</button>
+                              )}
+                              <button type="button" onClick={() => stopCampaign()} className="min-h-10 rounded-lg border border-red-300 px-3 text-[11px] font-semibold text-red-600">Stop campaign</button>
+                            </div>
+                          </div>
+                        )}
+                        {workerCounts && (
+                          <div className="mt-3 rounded-xl bg-background/70 p-2.5 text-[11px] text-ink-soft">
+                            <span className="block font-semibold text-ink">Email delivery tracker · current campaign</span>
+                            <span className="mt-1 block text-ink"><strong>{workerCounts.sent}</strong> confirmed sent of <strong>{workerCounts.total}</strong> total</span>
+                            <span className="mt-0.5 block">{workerCounts.pending} pending · {workerCounts.sending} in progress · {workerCounts.uncertain} need review</span>{workerCounts.senderEmail && <span className="mt-1 block">Sent through: <strong className="text-ink">{workerCounts.senderEmail}</strong></span>}
+                            {workerCounts.lastError && <span className="mt-1 block text-brand">{workerCounts.lastError}</span>}
+                          </div>
+                        )}
+                        <p className="mt-2 text-[10.5px] leading-relaxed text-ink-soft">Campaign totals and recipient outcomes stay in your online campaign history. This browser cache is only an offline fallback.</p>
+                      </div>
+                      <div className="mx-auto max-w-2xl rounded-xl border border-line bg-background/70 p-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="label-caps">Scheduled Campaigns</span>
+                          <span className="rounded-full bg-brand/10 px-2 py-1 text-[10px] font-bold text-brand">{workerStatus?.scheduledCampaigns?.length ?? 0}</span>
+                        </div>
+                        {workerStatus?.scheduledCampaigns?.length ? (
+                          <div className="mt-2 space-y-2">
+                            {workerStatus.scheduledCampaigns.map((campaign) => {
+                              const localValue = new Date(new Date(campaign.scheduledAt).getTime() - new Date(campaign.scheduledAt).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+                              const value = scheduledTimeDrafts[campaign.id] ?? localValue;
+                              const scheduledFinishAt = new Date(new Date(value).getTime() + Math.max(0, campaign.recipientCount - 1) * campaign.delaySeconds * 1000);
+                              return (
+                                <div key={campaign.id} className="rounded-xl border border-line bg-background p-3">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <p className="truncate text-[12px] font-semibold text-ink">{campaign.subject || "Workspace campaign"}</p>
+                                      <p className="mt-0.5 text-[10px] text-ink-soft">{campaign.recipientCount.toLocaleString()} recipients · Starts {new Date(campaign.scheduledAt).toLocaleString()}</p>
+                                      <p className="mt-1 text-[10.5px] font-semibold text-brand">Estimated finish: {scheduledFinishAt.toLocaleString()}</p>
+                                      <p className="text-[9.5px] text-ink-soft">Calculated using the saved {campaign.delaySeconds}-second send interval. Actual finish may vary with Gmail response times, retries or pauses.</p>
+                                    </div>
+                                    <span className="shrink-0 rounded-full bg-amber-100 px-2 py-1 text-[9px] font-bold text-amber-800">SCHEDULED</span>
+                                  </div>
+                                  <div className="mt-3">
+                                    <p className="mb-1.5 text-[10px] font-semibold text-ink-soft">Sending speed · shared with workspace</p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {[3, 4, 5, 6, 7, 8].map((seconds) => (
+                                        <button key={seconds} type="button" onClick={() => {
+                                          if ((seconds === 3 || seconds === 4) && !premium && !entitlements?.communityPromo) { askUpgrade("3s and 4s delays require Premium or D'Mailer ProMaxx."); return; }
+                                          void changeCampaignDelay(seconds, campaign.id);
+                                        }} className={`min-h-8 rounded-full border px-3 text-[10px] font-semibold ${campaign.delaySeconds === seconds ? "border-brand bg-brand text-white" : "border-line text-ink"}`}>{seconds}s</button>
+                                      ))}
+                                    </div>
+                                  </div>
+                                  <label className="mt-3 block text-[10px] font-semibold text-ink-soft" htmlFor={"reschedule-" + campaign.id}>Change start time</label>
+                                  <input
+                                    id={"reschedule-" + campaign.id}
+                                    type="datetime-local"
+                                    min={new Date(Date.now() + 60_000 - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16)}
+                                    value={value}
+                                    onChange={(event) => setScheduledTimeDrafts((current) => ({ ...current, [campaign.id]: event.target.value }))}
+                                    className="mt-1 min-h-10 w-full rounded-lg border border-line bg-background px-2.5 text-[11px] text-ink"
+                                  />
+                                  <div className="mt-2 flex flex-wrap gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => void scheduleWorkspaceCampaign({ data: { campaignId: campaign.id, scheduledAt: new Date(value).toISOString() } })
+                                        .then(async () => { toast.success("Campaign schedule updated."); await refreshWorkerStatus(); await refreshWorkerEvents(); })
+                                        .catch((error) => toast.error(error instanceof Error ? error.message : "Schedule could not be updated."))}
+                                      className="min-h-9 rounded-full bg-brand px-3 text-[10px] font-bold text-white"
+                                    >Reschedule</button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void cancelScheduledWorkspaceCampaign({ data: { campaignId: campaign.id } })
+                                        .then(async () => { toast.success("Scheduled start cancelled. The campaign remains saved."); await refreshWorkerStatus(); await refreshWorkerEvents(); })
+                                        .catch((error) => toast.error(error instanceof Error ? error.message : "Schedule could not be cancelled."))}
+                                      className="min-h-9 rounded-full border border-line px-3 text-[10px] font-semibold text-ink"
+                                    >Cancel Schedule</button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-[11px] text-ink-soft">No scheduled campaigns. Schedule an existing campaign from the workspace or ask Rex to schedule it.</p>
+                        )}
+                      </div>
                       <div className="mx-auto max-w-2xl rounded-xl border border-line bg-background/70 p-3">
                         <div className="flex items-center justify-between gap-3">
                           <span className="label-caps">Live worker update</span>
@@ -5900,6 +6604,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                     <Rocket className="size-3.5" />{" "}
                     {engine === "paused" ? "Resume Campaign" : "Execute Campaign"}
                   </button>
+                  {workerMode && (
                   <button
                     type="button"
                     onClick={() => {
@@ -5916,6 +6621,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                   >
                     <Timer className="size-3.5" /> Schedule
                   </button>
+                  )}
                   <button
                     onClick={() => { void pauseCampaign(); }}
                     disabled={engine !== "sending"}
@@ -5935,7 +6641,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                     <RotateCcw className="size-3.5" /> Reset
                   </button>
                 </div>
-                {scheduleDialogOpen && (
+                {workerMode && scheduleDialogOpen && (
                   <div className="mt-3 rounded-xl border border-brand/30 bg-brand/5 p-3">
                     <p className="text-[12px] font-semibold text-ink">Schedule this existing campaign</p>
                     <p className="mt-1 text-[10.5px] leading-relaxed text-ink-soft">The same campaign and recipient records will be kept. Nothing is sent before the selected time.</p>
