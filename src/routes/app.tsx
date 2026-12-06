@@ -5861,7 +5861,7 @@ function removeCategory(kind: "duplicate" | "risky") {
                       }
                       setScheduleDialogOpen((open) => !open);
                     }}
-                    disabled={engine === "sending" || engine === "paused" || mode === "standard" || !validated || generated.length === 0}
+                    disabled={engine === "sending" || engine === "paused" || !validated || generated.length === 0}
                     className="flex items-center gap-1.5 rounded-full border border-brand/40 bg-brand/5 px-3.5 py-2 text-[12.5px] font-semibold text-brand disabled:opacity-40"
                   >
                     <Timer className="size-3.5" /> Schedule
