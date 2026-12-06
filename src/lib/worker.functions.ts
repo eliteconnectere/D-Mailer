@@ -13,6 +13,7 @@ export type BackgroundWorkerStatus = {
   liveMessage: string | null;
   runningCampaigns: number;
   activeCampaign: { id: string; status: string; subject: string | null; recipientCount: number; sentCount: number; delaySeconds: number; updatedAt: string | null } | null;
+  scheduledCampaigns: Array<{ id: string; subject: string | null; scheduledAt: string; recipientCount: number; sentCount: number }>;
 };
 
 function emailOf(context: { claims?: unknown }) {
@@ -27,7 +28,7 @@ export const getBackgroundWorkerStatus = createServerFn({ method: "POST" })
     const { loadWorkerAccess } = await import("@/server/workerAccess.server");
     const db = supabaseAdmin as any;
     const access = await loadWorkerAccess(context.userId, emailOf(context));
-    const [{ data: settings, error: settingsError }, { count, error: runningError }, { data: activeRows, error: activeError }] = await Promise.all([
+    const [{ data: settings, error: settingsError }, { count, error: runningError }, { data: activeRows, error: activeError }, { data: scheduledRows, error: scheduledError }] = await Promise.all([
       db.from("workspace_worker_settings").select("last_seen_at,live_status,live_message")
         .eq("user_id", context.userId).maybeSingle(),
       db.from("workspace_campaigns").select("id", { count: "exact", head: true })
@@ -35,10 +36,14 @@ export const getBackgroundWorkerStatus = createServerFn({ method: "POST" })
       db.from("workspace_campaigns").select("id,status,subject,recipient_count,sent_count,delay_seconds,updated_at")
         .eq("user_id", context.userId).in("status", ["running", "paused"]).not("started_at", "is", null)
         .order("updated_at", { ascending: false }).limit(1),
+      db.from("workspace_campaigns").select("id,subject,scheduled_at,recipient_count,sent_count")
+        .eq("user_id", context.userId).eq("status", "scheduled").not("scheduled_at", "is", null)
+        .order("scheduled_at", { ascending: true }).limit(100),
     ]);
     if (settingsError) throw settingsError;
     if (runningError) throw runningError;
     if (activeError) throw activeError;
+    if (scheduledError) throw scheduledError;
     const active = activeRows?.[0] ?? null;
     return {
       allowed: access.allowed,
@@ -53,7 +58,26 @@ export const getBackgroundWorkerStatus = createServerFn({ method: "POST" })
         recipientCount: Number(active.recipient_count ?? 0), sentCount: Number(active.sent_count ?? 0),
         delaySeconds: Math.max(3, Math.min(8, Number(active.delay_seconds ?? 3))), updatedAt: active.updated_at ?? null,
       } : null,
+      scheduledCampaigns: (scheduledRows ?? []).map((row: any) => ({
+        id: String(row.id), subject: row.subject ?? null, scheduledAt: String(row.scheduled_at),
+        recipientCount: Number(row.recipient_count ?? 0), sentCount: Number(row.sent_count ?? 0),
+      })),
     };
+  });
+
+/** Durable worker event inbox for the signed-in owner. */
+export const getBackgroundWorkerEvents = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { limit?: number } = {}) => ({
+    limit: Math.max(1, Math.min(100, Math.floor(Number(input?.limit ?? 50) || 50))),
+  }))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: events, error } = await (supabaseAdmin as any).from("workspace_worker_events")
+      .select("id,campaign_id,event_type,message,metadata,created_at")
+      .eq("user_id", context.userId).order("created_at", { ascending: false }).limit(data.limit);
+    if (error) throw new Error("Background Worker notifications could not be loaded.");
+    return { events: events ?? [] };
   });
 
 export const setBackgroundWorkerEnabled = createServerFn({ method: "POST" })
@@ -96,5 +120,15 @@ export const setBackgroundWorkerEnabled = createServerFn({ method: "POST" })
       last_seen_at: now,
       updated_at: now,
     }).eq("user_id", context.userId);
+    await db.from("workspace_worker_events").insert({
+      user_id: context.userId,
+      campaign_id: null,
+      event_type: data.enabled ? "worker_enabled" : "worker_disabled",
+      message: data.enabled
+        ? "Background Worker was turned on and is waiting for scheduled or running campaigns."
+        : liveMessage,
+      metadata: { pausedCampaigns: paused },
+      created_at: now,
+    });
     return { ok: true as const, enabled: data.enabled, paused };
   });
