@@ -23,14 +23,16 @@ import {
 } from "@/lib/gmail.functions";
 import {
   cancelWorkspaceCampaign,
+  cancelScheduledWorkspaceCampaign,
   createOrResumeWorkspaceCampaign,
   getWorkspaceCampaignState,
+  scheduleWorkspaceCampaign,
   pauseWorkspaceCampaign,
   resumeWorkspaceCampaign,
   startWorkspaceCampaign,
   updateWorkspaceCampaignDelay,
 } from "@/lib/workspace-campaign.functions";
-import { getBackgroundWorkerStatus, setBackgroundWorkerEnabled, type BackgroundWorkerStatus } from "@/lib/worker.functions";
+import { getBackgroundWorkerEvents, getBackgroundWorkerStatus, setBackgroundWorkerEnabled, type BackgroundWorkerStatus } from "@/lib/worker.functions";
 import { recordWorkspaceEvent } from "@/lib/rex.operator.functions";
 import {
   Bell,
@@ -812,6 +814,13 @@ function Workspace() {
   const [workerBusy, setWorkerBusy] = useState(false);
   const [workerPreviewOpen, setWorkerPreviewOpen] = useState(false);
   const [workerCounts, setWorkerCounts] = useState<{ total: number; sent: number; pending: number; sending: number; uncertain: number; status: string; lastError: string | null } | null>(null);
+  const [workerEvents, setWorkerEvents] = useState<Array<{ id: string; campaign_id: string | null; event_type: string; message: string; metadata: Record<string, unknown>; created_at: string }>>([]);
+  const workerEventIdsSeenRef = useRef(new Set<string>());
+  const workerEventsInitialisedRef = useRef(false);
+  const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
+  const [scheduleAtInput, setScheduleAtInput] = useState("");
+  const [scheduleSaving, setScheduleSaving] = useState(false);
+  const [scheduledTimeDrafts, setScheduledTimeDrafts] = useState<Record<string, string>>({});
   // Delivery tracker is temporary device-local convenience data, not billing data.
   // It expires after 24 hours without activity in this workspace.
   useEffect(() => {
@@ -3312,6 +3321,36 @@ function removeCategory(kind: "duplicate" | "risky") {
       }
     } catch { /* keep last known status; browser delivery remains available */ }
   }, [uid]);
+
+  const refreshWorkerEvents = useCallback(async () => {
+    try {
+      const result = await getBackgroundWorkerEvents({ data: { limit: 50 } });
+      const rows = result.events as Array<{ id: string; campaign_id: string | null; event_type: string; message: string; metadata: Record<string, unknown>; created_at: string }>;
+      if (!workerEventsInitialisedRef.current) {
+        rows.forEach((row) => workerEventIdsSeenRef.current.add(row.id));
+        workerEventsInitialisedRef.current = true;
+      } else {
+        const fresh = rows.filter((row) => !workerEventIdsSeenRef.current.has(row.id)).reverse();
+        for (const row of fresh) {
+          workerEventIdsSeenRef.current.add(row.id);
+          const kind: NotificationKind | null =
+            ["worker_enabled", "worker_disabled", "worker_restarted"].includes(row.event_type) ? "backgroundWorker" :
+            ["campaign_scheduled", "campaign_schedule_cancelled"].includes(row.event_type) ? "campaignScheduled" :
+            ["scheduled_waiting_worker", "recoverable_error"].includes(row.event_type) ? "campaignIssue" :
+            ["scheduled_campaign_started", "campaign_started"].includes(row.event_type) ? "campaignStarted" :
+            row.event_type === "campaign_completed" ? "campaignCompleted" :
+            ["campaign_paused", "campaign_cancelled"].includes(row.event_type) ? "campaignPaused" : null;
+          if (kind && settings.notifications[kind]) {
+            void showSystemNotification("D'Mailer", row.message || "Background Worker update", true);
+            if (kind === "campaignCompleted") playAlarmRingtone(settings.alarmRingtone || settings.notificationSound, settings.sounds !== false);
+            else playSound(settings.notificationSound, settings.sounds !== false);
+            vibrate([55, 45, 55], settings.vibration !== false);
+          }
+        }
+      }
+      setWorkerEvents(rows);
+    } catch { /* durable worker notifications remain in Supabase for the next refresh */ }
+  }, [settings]);
   useEffect(() => {
     if (!signedIn || !uid) return;
     void refreshWorkerStatus();
@@ -3322,6 +3361,18 @@ function removeCategory(kind: "duplicate" | "risky") {
     const timer = window.setInterval(() => { void refreshWorkerStatus(); }, 3_000);
     return () => { window.clearInterval(timer); };
   }, [signedIn, uid, menuView, panel, workerPreviewOpen, refreshWorkerStatus]);
+
+  useEffect(() => {
+    if (!signedIn || !uid) return;
+    void refreshWorkerEvents();
+    const channel = supabase.channel("worker-events-" + uid)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "workspace_worker_events", filter: "user_id=eq." + uid }, () => {
+        void refreshWorkerEvents();
+      })
+      .subscribe();
+    const timer = window.setInterval(() => { void refreshWorkerEvents(); }, 15_000);
+    return () => { window.clearInterval(timer); void supabase.removeChannel(channel); };
+  }, [signedIn, uid, refreshWorkerEvents]);
 
   async function changeCampaignDelay(seconds: number) {
     const next = Math.max(3, Math.min(8, Math.floor(seconds)));
@@ -3473,6 +3524,68 @@ function removeCategory(kind: "duplicate" | "risky") {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workerDriven, signedIn, uid]);
 
+  async function scheduleCurrentCampaign(scheduledAt: string): Promise<boolean> {
+    const due = new Date(scheduledAt);
+    if (!Number.isFinite(due.getTime()) || due.getTime() < Date.now() + 30_000) {
+      throw new Error("Choose a valid future date and time.");
+    }
+    if (!workerModeRef.current || !workerStatus?.enabled) {
+      throw new Error("Turn on Background Worker before scheduling a campaign.");
+    }
+    if (mode === "standard") throw new Error("Standard Mode opens email drafts manually and cannot be scheduled for automatic sending.");
+    if (engine === "sending" || engine === "paused") throw new Error("Pause or finish the current run before scheduling this campaign.");
+    if (!validated || generatedRef.current.length === 0) throw new Error("Validate the recipient list and prepare the campaign before scheduling.");
+    const eligibleRecipients = recipients.filter((row) => row.status !== "duplicate" && row.status !== "risky");
+    const sentKeys = new Set(generatedRef.current.filter((row) => row.sent).map(campaignMessageKey));
+    const handedOffKeys = new Set(generatedRef.current.filter((row) => row.handedOff).map(campaignMessageKey));
+    const currentGenerated = buildGenerated(eligibleRecipients).map((row) => ({
+      ...row,
+      sent: sentKeys.has(campaignMessageKey(row)),
+      handedOff: handedOffKeys.has(campaignMessageKey(row)),
+    }));
+    const selected = currentGenerated.filter((row) => row.id >= from && row.id <= to && !row.sent && !row.handedOff);
+    if (!selected.length) throw new Error("There are no unsent eligible recipients in the selected campaign range.");
+    if (selected.some((row) => !row.body.trim())) throw new Error("Every selected recipient needs a message body before this campaign can be scheduled.");
+    const safetySubject = tplA?.subject || tplB?.subject || "";
+    const safetyBody = tplA?.body || tplB?.body || selected[0]?.body || "";
+    const safety = scanCampaignContent(safetySubject, safetyBody);
+    if (safety.blocked) throw new Error(safetyBlockMessage(safety));
+    if (!persistentWorkspaceCampaignInstanceKeyRef.current) {
+      persistentWorkspaceCampaignInstanceKeyRef.current = crypto.randomUUID();
+    }
+    const first = selected[0]!;
+    const shared = await createOrResumeWorkspaceCampaign({ data: {
+      recipients: selected.map((row) => ({
+        email: row.email, name: row.name || null, company: row.company || null,
+        templateSlot: row.template, subject: row.subject, body: row.body,
+      })),
+      subject: first.subject,
+      body: first.body,
+      campaignInstanceKey: persistentWorkspaceCampaignInstanceKeyRef.current,
+      campaignId: persistentWorkspaceCampaignIdRef.current,
+      mode: mode === "group" ? "group" : "elite",
+      delaySeconds: delay,
+      groupVisibility: settings.groupVisibility === "cc" ? "cc" : "bcc",
+      permanentSendProtection,
+      preferredProfileId: activeProfileId,
+    } });
+    if (!shared.campaignId) throw new Error("The existing campaign could not be saved to the shared delivery ledger.");
+    const scheduled = await scheduleWorkspaceCampaign({ data: {
+      campaignId: shared.campaignId,
+      scheduledAt: due.toISOString(),
+    } });
+    persistentWorkspaceCampaignIdRef.current = scheduled.campaignId;
+    persistWorkspaceNow();
+    setWorkerDriven(false);
+    workerDrivenRef.current = false;
+    try { if (uid) localStorage.removeItem(workerCampaignKey(uid)); } catch {}
+    setScheduleDialogOpen(false);
+    setScheduleAtInput("");
+    await refreshWorkerStatus();
+    await refreshWorkerEvents();
+    return true;
+  }
+
   async function startCampaign(skipPace = false): Promise<boolean> {
     // Prime Web Audio synchronously in the Execute/Approve tap, before any async work.
     unlockAudioFromGesture();
@@ -3601,7 +3714,7 @@ function removeCategory(kind: "duplicate" | "risky") {
     if (mode === "elite" || mode === "group") {
       try {
         const firstMessage = inRange[0] ?? currentGenerated[0];
-        if (!activeCampaignIdRef.current || !persistentWorkspaceCampaignInstanceKeyRef.current) {
+        if (!persistentWorkspaceCampaignInstanceKeyRef.current) {
           persistentWorkspaceCampaignInstanceKeyRef.current = crypto.randomUUID();
         }
         // Multi-Recipient mode sends one Gmail message per identical prepared-content group.
