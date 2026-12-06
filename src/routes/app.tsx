@@ -812,7 +812,6 @@ function Workspace() {
   // Railway Background Worker (all paid plans). Entitlement and toggle are server-verified.
   const [workerStatus, setWorkerStatus] = useState<BackgroundWorkerStatus | null>(null);
   const [workerBusy, setWorkerBusy] = useState(false);
-  const [workerPreviewOpen, setWorkerPreviewOpen] = useState(false);
   const [workerCounts, setWorkerCounts] = useState<{ total: number; sent: number; pending: number; sending: number; uncertain: number; status: string; lastError: string | null } | null>(null);
   const workerEventIdsSeenRef = useRef(new Set<string>());
   const workerEventsInitialisedRef = useRef(false);
@@ -4256,8 +4255,8 @@ function removeCategory(kind: "duplicate" | "risky") {
               onClick={() => setPanel("none")}
               className="fixed inset-0 z-10 cursor-default bg-ink/5"
             />
-            <div className={`pointer-events-none fixed z-20 mx-auto ${menuView === "accountDetails" || menuView === "subscription" ? "inset-0 z-50 max-w-none px-0" : "inset-x-0 top-[54px] max-w-xl px-4"}`}>
-              <div data-ec-menu-scroll="true" className={`pointer-events-auto overflow-y-auto overscroll-contain bg-white ${menuView === "accountDetails" || menuView === "subscription" ? "h-[100dvh] w-full max-h-[100dvh] rounded-none border-0 shadow-none" : "ml-auto max-h-[calc(100dvh-70px)] w-[74%] origin-top-right animate-scale-in rounded-2xl border border-line shadow-[0_18px_44px_-26px_oklch(0.31_0.128_268/28%)]"}`}>
+            <div className={`pointer-events-none fixed z-20 mx-auto ${menuView === "accountDetails" || menuView === "subscription" || menuView === "backgroundWorker" ? "inset-0 z-50 max-w-none px-0" : "inset-x-0 top-[54px] max-w-xl px-4"}`}>
+              <div data-ec-menu-scroll="true" className={`pointer-events-auto overflow-y-auto overscroll-contain bg-white ${menuView === "accountDetails" || menuView === "subscription" ? "h-[100dvh] w-screen max-w-none max-h-[100dvh] overflow-x-hidden rounded-none border-0 shadow-none" : "ml-auto max-h-[calc(100dvh-70px)] w-[74%] origin-top-right animate-scale-in rounded-2xl border border-line shadow-[0_18px_44px_-26px_oklch(0.31_0.128_268/28%)]"}`}>
                                 {menuView === "root" && (
                   <div className="animate-fade-in">
                     <p className="label-caps px-3.5 py-2.5">Workspace menu</p>
@@ -6805,8 +6804,8 @@ setDelay(3);
       {signedIn && entitlements?.backgroundWorker && (workerStatus?.enabled || workerStatus?.activeCampaign) && (
         <button
           type="button"
-          aria-label="Open Background Worker live campaign preview"
-          onClick={() => { setWorkerPreviewOpen(true); void refreshWorkerStatus(); }}
+          aria-label="Open Background Worker workspace"
+          onClick={() => { setPanel("menu"); setMenuView("backgroundWorker"); void refreshWorkerStatus(); }}
           className="fixed bottom-24 left-3 z-[56] flex items-center gap-2 rounded-full border border-brand/30 bg-background/95 p-2 pr-3 shadow-[0_8px_28px_rgba(11,47,91,0.22)] backdrop-blur"
         >
           <span className="relative">
@@ -6818,90 +6817,6 @@ setDelay(3);
             <span className="block text-[9px] capitalize text-ink-soft">{workerStatus?.activeCampaign?.status ?? (workerStatus?.enabled ? "Online · waiting" : "Paused")}</span>
           </span>
         </button>
-      )}
-      {workerPreviewOpen && (
-        <div
-          className="fixed inset-0 z-[95] flex items-stretch justify-center bg-ink/65 sm:items-center sm:p-5"
-          role="presentation"
-          onClick={() => setWorkerPreviewOpen(false)}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-label="Background Worker live campaign preview"
-            className="flex h-full w-full max-w-2xl flex-col overflow-y-auto bg-background shadow-2xl sm:h-auto sm:max-h-[92vh] sm:rounded-3xl sm:border sm:border-brand/25"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-6">
-              <div className="flex min-w-0 items-center gap-3">
-                <FeatureAvatar label="Background Worker" size={44} />
-                <div className="min-w-0">
-                  <h2 className="text-[17px] font-bold text-ink">Background Worker</h2>
-                  <p className="text-[11px] text-ink-soft">Live cloud campaign preview</p>
-                </div>
-              </div>
-              <button type="button" onClick={() => setWorkerPreviewOpen(false)} className="min-h-10 rounded-full border border-line px-4 text-[12px] font-semibold text-ink">Close</button>
-            </header>
-            <div className="flex-1 space-y-4 p-4 sm:p-6">
-              <div className="rounded-2xl border border-brand/25 bg-brand/5 p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[12px] font-bold uppercase tracking-wide text-ink">Worker connection</span>
-                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold capitalize ${workerStatus?.liveStatus === "online" ? "bg-emerald-100 text-emerald-700" : "bg-soft text-ink-soft"}`}>
-                    {workerStatus?.liveStatus?.replace(/_/g, " ") ?? "Connecting"}
-                  </span>
-                </div>
-                <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">{workerStatus?.liveMessage ?? "Waiting for the Railway worker to report its current state."}</p>
-                <p className="mt-1 text-[10px] text-ink-soft">{workerStatus?.lastSeenAt ? `Last worker heartbeat: ${new Date(workerStatus.lastSeenAt).toLocaleTimeString()}` : "Waiting for the first worker heartbeat."}</p>
-              </div>
-              {workerStatus?.activeCampaign ? (
-                <div className="rounded-2xl border border-line bg-background p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-wide text-brand">Current campaign · live preview</p>
-                      <h3 className="mt-1 break-words text-[15px] font-bold text-ink">{workerStatus.activeCampaign.subject || "Active email campaign"}</h3>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-brand/10 px-2.5 py-1 text-[10px] font-bold capitalize text-brand">{workerStatus.activeCampaign.status}</span>
-                  </div>
-                  <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                    <div className="rounded-xl bg-soft/70 p-3"><strong className="block text-[22px] text-ink">{workerStatus.activeCampaign.sentCount.toLocaleString()}</strong><span className="text-[10px] text-ink-soft">Confirmed sent</span></div>
-                    <div className="rounded-xl bg-soft/70 p-3"><strong className="block text-[22px] text-ink">{Math.max(0, workerStatus.activeCampaign.recipientCount - workerStatus.activeCampaign.sentCount).toLocaleString()}</strong><span className="text-[10px] text-ink-soft">Remaining</span></div>
-                    <div className="rounded-xl bg-soft/70 p-3"><strong className="block text-[22px] text-ink">{workerStatus.activeCampaign.delaySeconds}s</strong><span className="text-[10px] text-ink-soft">Sending pace</span></div>
-                  </div>
-                  <div className="mt-4">
-                    <p className="mb-2 text-[11px] font-semibold text-ink">Sending pace · same as browser</p>
-                    <div className="flex flex-wrap gap-2">
-                      {[3, 4, 5, 6, 7, 8].map((seconds) => (
-                        <button key={seconds} type="button" onClick={() => {
-                          if ((seconds === 3 || seconds === 4) && !premium && !entitlements?.communityPromo) {
-                            askUpgrade("3s and 4s delays require Premium or D'Mailer ProMaxx.");
-                            return;
-                          }
-                          void changeCampaignDelay(seconds);
-                        }} className={`min-h-9 rounded-full border px-3 text-[11px] font-semibold ${workerStatus.activeCampaign?.delaySeconds === seconds ? "border-brand bg-brand text-white" : "border-line text-ink"}`}>
-                          {seconds}s
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="mt-4 grid grid-cols-2 gap-2">
-                    {workerStatus.activeCampaign.status === "running" ? (
-                      <button type="button" onClick={() => pauseCampaign()} className="min-h-11 rounded-xl border border-line px-3 text-[12px] font-semibold text-ink">Pause campaign</button>
-                    ) : (
-                      <button type="button" onClick={() => resumePausedCampaign("manual")} className="min-h-11 rounded-xl bg-brand px-3 text-[12px] font-semibold text-white">Resume campaign</button>
-                    )}
-                    <button type="button" onClick={() => stopCampaign()} className="min-h-11 rounded-xl border border-red-300 px-3 text-[12px] font-semibold text-red-600">Stop campaign</button>
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-2xl border border-line bg-background p-5 text-center">
-                  <p className="text-[14px] font-bold text-ink">No active campaign</p>
-                  <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">{workerStatus?.enabled ? "The Background Worker is online and ready. A campaign will appear here as soon as it is handed over." : "The Background Worker is currently off. Turn it on in Settings when you want campaigns to continue in the cloud."}</p>
-                </div>
-              )}
-            </div>
-            <footer className="border-t border-line px-4 py-3 text-center text-[10px] text-ink-soft sm:px-6">Live progress is read from the shared campaign record and recipient ledger.</footer>
-          </section>
-        </div>
       )}
       <ErrorGuideHost />
       <DidYouKnowHost
