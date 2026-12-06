@@ -814,7 +814,6 @@ function Workspace() {
   const [workerBusy, setWorkerBusy] = useState(false);
   const [workerPreviewOpen, setWorkerPreviewOpen] = useState(false);
   const [workerCounts, setWorkerCounts] = useState<{ total: number; sent: number; pending: number; sending: number; uncertain: number; status: string; lastError: string | null } | null>(null);
-  const [workerEvents, setWorkerEvents] = useState<Array<{ id: string; campaign_id: string | null; event_type: string; message: string; metadata: Record<string, unknown>; created_at: string }>>([]);
   const workerEventIdsSeenRef = useRef(new Set<string>());
   const workerEventsInitialisedRef = useRef(false);
   const workerEventsOwnerRef = useRef<string | null>(null);
@@ -3330,28 +3329,22 @@ function removeCategory(kind: "duplicate" | "risky") {
       if (!workerEventsInitialisedRef.current) {
         rows.forEach((row) => workerEventIdsSeenRef.current.add(row.id));
         workerEventsInitialisedRef.current = true;
-      } else {
-        const fresh = rows.filter((row) => !workerEventIdsSeenRef.current.has(row.id)).reverse();
-        for (const row of fresh) {
-          workerEventIdsSeenRef.current.add(row.id);
-          const kind: NotificationKind | null =
-            ["worker_enabled", "worker_disabled", "worker_restarted"].includes(row.event_type) ? "backgroundWorker" :
-            ["campaign_scheduled", "campaign_schedule_cancelled"].includes(row.event_type) ? "campaignScheduled" :
-            ["scheduled_waiting_worker", "recoverable_error"].includes(row.event_type) ? "campaignIssue" :
-            ["scheduled_campaign_started", "campaign_started"].includes(row.event_type) ? "campaignStarted" :
-            row.event_type === "campaign_completed" ? "campaignCompleted" :
-            ["campaign_paused", "campaign_cancelled"].includes(row.event_type) ? "campaignPaused" : null;
-          if (kind && settings.notifications[kind]) {
-            void showSystemNotification("D'Mailer", row.message || "Background Worker update", true);
-            if (kind === "campaignCompleted") playAlarmRingtone(settings.alarmRingtone || settings.notificationSound, settings.sounds !== false);
-            else playSound(settings.notificationSound, settings.sounds !== false);
-            vibrate([55, 45, 55], settings.vibration !== false);
-          }
-        }
+        return;
       }
-      setWorkerEvents(rows);
-    } catch { /* durable worker notifications remain in Supabase for the next refresh */ }
-  }, [settings]);
+      const fresh = rows.filter((row) => !workerEventIdsSeenRef.current.has(row.id)).reverse();
+      for (const row of fresh) {
+        workerEventIdsSeenRef.current.add(row.id);
+        const kind: NotificationKind | undefined =
+          ["worker_enabled", "worker_disabled", "worker_restarted"].includes(row.event_type) ? "backgroundWorker" :
+          ["campaign_scheduled", "campaign_schedule_cancelled"].includes(row.event_type) ? "campaignScheduled" :
+          ["scheduled_waiting_worker", "recoverable_error"].includes(row.event_type) ? "campaignIssue" :
+          ["scheduled_campaign_started", "campaign_started"].includes(row.event_type) ? "campaignStarted" :
+          row.event_type === "campaign_completed" ? "campaignCompleted" :
+          ["campaign_paused", "campaign_cancelled"].includes(row.event_type) ? "campaignPaused" : undefined;
+        if (kind) log(row.message || "Background Worker update", kind);
+      }
+    } catch { /* durable worker events are picked up by the next notification refresh */ }
+  }, [log]);
   useEffect(() => {
     if (!signedIn || !uid) return;
     void refreshWorkerStatus();
@@ -3369,7 +3362,6 @@ function removeCategory(kind: "duplicate" | "risky") {
       workerEventsOwnerRef.current = uid;
       workerEventsInitialisedRef.current = false;
       workerEventIdsSeenRef.current.clear();
-      setWorkerEvents([]);
     }
     void refreshWorkerEvents();
     const channel = supabase.channel("worker-events-" + uid)
@@ -4854,20 +4846,6 @@ function removeCategory(kind: "duplicate" | "risky") {
                           Removes the in-app notification list. Does not change sound or alert toggles.
                         </p>
                       </div>
-                      <div className="border-b border-line px-3.5 py-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[12.5px] font-bold text-ink">Background Worker notifications</span>
-                          <button type="button" onClick={() => void refreshWorkerEvents()} className="text-[10px] font-semibold text-brand">Refresh</button>
-                        </div>
-                        <div className="mt-2 max-h-48 space-y-2 overflow-y-auto">
-                          {workerEvents.length ? workerEvents.slice(0, 12).map((event) => (
-                            <div key={event.id} className="rounded-lg bg-soft/70 px-3 py-2">
-                              <p className="text-[11px] leading-relaxed text-ink">{event.message}</p>
-                              <p className="mt-1 text-[9px] text-ink-soft">{new Date(event.created_at).toLocaleString()}</p>
-                            </div>
-                          )) : <p className="text-[10.5px] text-ink-soft">Worker and campaign status notifications will appear here.</p>}
-                        </div>
-                      </div>
                       {NOTIFICATION_KINDS.map(([key, label]) => (
                         <div
                           key={key}
@@ -5067,20 +5045,6 @@ function removeCategory(kind: "duplicate" | "risky") {
                         ) : (
                           <p className="mt-2 text-[11px] text-ink-soft">No scheduled campaigns. Schedule an existing campaign from the workspace or ask Rex to schedule it.</p>
                         )}
-                      </div>
-                      <div className="mx-auto max-w-2xl rounded-xl border border-line bg-background/70 p-3">
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="label-caps">Worker Notifications & Activity</span>
-                          <button type="button" onClick={() => void refreshWorkerEvents()} className="min-h-9 text-[11px] font-semibold text-brand">Refresh</button>
-                        </div>
-                        <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
-                          {workerEvents.length ? workerEvents.slice(0, 25).map((event) => (
-                            <div key={event.id} className="rounded-lg bg-soft/60 px-3 py-2">
-                              <p className="text-[11px] leading-relaxed text-ink">{event.message}</p>
-                              <p className="mt-1 text-[9px] text-ink-soft">{new Date(event.created_at).toLocaleString()}</p>
-                            </div>
-                          )) : <p className="text-[11px] text-ink-soft">Worker notifications will appear here when the worker or campaign changes state.</p>}
-                        </div>
                       </div>
                       <div className="mx-auto max-w-2xl rounded-xl border border-line bg-background/70 p-3">
                         <div className="flex items-center justify-between gap-3">
