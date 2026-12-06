@@ -4994,6 +4994,72 @@ function removeCategory(kind: "duplicate" | "risky") {
                       </div>
                       <div className="mx-auto max-w-2xl rounded-xl border border-line bg-background/70 p-3">
                         <div className="flex items-center justify-between gap-3">
+                          <span className="label-caps">Scheduled Campaigns</span>
+                          <span className="rounded-full bg-brand/10 px-2 py-1 text-[10px] font-bold text-brand">{workerStatus?.scheduledCampaigns?.length ?? 0}</span>
+                        </div>
+                        {workerStatus?.scheduledCampaigns?.length ? (
+                          <div className="mt-2 space-y-2">
+                            {workerStatus.scheduledCampaigns.map((campaign) => {
+                              const localValue = new Date(new Date(campaign.scheduledAt).getTime() - new Date(campaign.scheduledAt).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+                              const value = scheduledTimeDrafts[campaign.id] ?? localValue;
+                              return (
+                                <div key={campaign.id} className="rounded-xl border border-line bg-background p-3">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <p className="truncate text-[12px] font-semibold text-ink">{campaign.subject || "Workspace campaign"}</p>
+                                      <p className="mt-0.5 text-[10px] text-ink-soft">{campaign.recipientCount.toLocaleString()} recipients · {new Date(campaign.scheduledAt).toLocaleString()}</p>
+                                    </div>
+                                    <span className="shrink-0 rounded-full bg-amber-100 px-2 py-1 text-[9px] font-bold text-amber-800">SCHEDULED</span>
+                                  </div>
+                                  <label className="mt-2 block text-[10px] font-semibold text-ink-soft" htmlFor={"reschedule-" + campaign.id}>Change start time</label>
+                                  <input
+                                    id={"reschedule-" + campaign.id}
+                                    type="datetime-local"
+                                    min={new Date(Date.now() + 60_000 - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16)}
+                                    value={value}
+                                    onChange={(event) => setScheduledTimeDrafts((current) => ({ ...current, [campaign.id]: event.target.value }))}
+                                    className="mt-1 min-h-10 w-full rounded-lg border border-line bg-background px-2.5 text-[11px] text-ink"
+                                  />
+                                  <div className="mt-2 flex flex-wrap gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => void scheduleWorkspaceCampaign({ data: { campaignId: campaign.id, scheduledAt: new Date(value).toISOString() } })
+                                        .then(async () => { toast.success("Campaign schedule updated."); await refreshWorkerStatus(); await refreshWorkerEvents(); })
+                                        .catch((error) => toast.error(error instanceof Error ? error.message : "Schedule could not be updated."))}
+                                      className="min-h-9 rounded-full bg-brand px-3 text-[10px] font-bold text-white"
+                                    >Reschedule</button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void cancelScheduledWorkspaceCampaign({ data: { campaignId: campaign.id } })
+                                        .then(async () => { toast.success("Scheduled start cancelled. The campaign remains saved."); await refreshWorkerStatus(); await refreshWorkerEvents(); })
+                                        .catch((error) => toast.error(error instanceof Error ? error.message : "Schedule could not be cancelled."))}
+                                      className="min-h-9 rounded-full border border-line px-3 text-[10px] font-semibold text-ink"
+                                    >Cancel Schedule</button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-[11px] text-ink-soft">No scheduled campaigns. Schedule an existing campaign from the workspace or ask Rex to schedule it.</p>
+                        )}
+                      </div>
+                      <div className="mx-auto max-w-2xl rounded-xl border border-line bg-background/70 p-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="label-caps">Worker Notifications & Activity</span>
+                          <button type="button" onClick={() => void refreshWorkerEvents()} className="min-h-9 text-[11px] font-semibold text-brand">Refresh</button>
+                        </div>
+                        <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
+                          {workerEvents.length ? workerEvents.slice(0, 25).map((event) => (
+                            <div key={event.id} className="rounded-lg bg-soft/60 px-3 py-2">
+                              <p className="text-[11px] leading-relaxed text-ink">{event.message}</p>
+                              <p className="mt-1 text-[9px] text-ink-soft">{new Date(event.created_at).toLocaleString()}</p>
+                            </div>
+                          )) : <p className="text-[11px] text-ink-soft">Worker notifications will appear here when the worker or campaign changes state.</p>}
+                        </div>
+                      </div>
+                      <div className="mx-auto max-w-2xl rounded-xl border border-line bg-background/70 p-3">
+                        <div className="flex items-center justify-between gap-3">
                           <span className="label-caps">Live worker update</span>
                           <button type="button" onClick={() => void refreshWorkerStatus()} className="min-h-9 text-[11px] font-semibold text-brand">Refresh</button>
                         </div>
