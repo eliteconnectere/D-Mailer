@@ -11,7 +11,7 @@ type RexPlanStep = {
 // The receipt table is reserved exclusively for the two user-approved sends:
 // email campaign execution/scheduling and Private Chat message delivery.
 // Every reversible workspace action must execute directly in its native handler.
-const ACTIONS = new Set(["prepare_campaign", "send_private_chat"]);
+const ACTIONS = new Set(["prepare_campaign", "schedule_campaign", "send_private_chat"]);
 
 function cleanText(value: unknown, max: number): string {
   return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
