@@ -328,7 +328,7 @@ export const getWorkspaceCampaignHistory = createServerFn({ method: "POST" })
     const daily = new Map<string, number>();
     let latestWorkerCounts: {
       total: number; sent: number; pending: number; sending: number;
-      uncertain: number; status: string; lastError: string | null; updatedAt: string;
+      uncertain: number; status: string; lastError: string | null; updatedAt: string; senderEmail: string | null;
     } | null = null;
 
     for (const campaign of campaigns ?? []) {
@@ -394,6 +394,7 @@ export const getWorkspaceCampaignHistory = createServerFn({ method: "POST" })
           status: String(campaign.status),
           lastError: campaign.last_error ?? null,
           updatedAt: campaign.updated_at ?? campaign.created_at,
+          senderEmail: senderEmails.length ? senderEmails.join(", ") : null,
         };
       }
     }
