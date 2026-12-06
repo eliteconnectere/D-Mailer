@@ -521,7 +521,7 @@ export function EliteAssist({
   }
 
   function messageIsUnapprovedCampaignApproval(content: string): boolean {
-    const marker = content.match(/\[\[APPROVE_CAMPAIGN:([a-z0-9-]+):[^:\]]+:(send|schedule)\]\]/i);
+    const marker = content.match(/\[\[APPROVE_CAMPAIGN:([a-z0-9-]+):(.+):(send|schedule)\]\]/i);
     if (!marker) return false;
     if (content.includes("[[CAMPAIGN_APPROVED:" + marker[1] + ":")) return false;
     try {
