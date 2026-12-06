@@ -3888,6 +3888,10 @@ function removeCategory(kind: "duplicate" | "risky") {
               setAssistOpen(false); setPanel("menu"); setMenuView("history");
             } else if (p === "settings-notifications" || p === "notifications") {
               setAssistOpen(false); setPanel("menu"); setMenuView("notifications");
+            } else if (p === "background-worker") {
+              setAssistOpen(false);
+              setPanel("menu");
+              setMenuView("backgroundWorker");
             } else if (p === "settings-tools" || p === "tools") {
               setAssistOpen(false); setPanel("menu"); setMenuView("tools");
             } else if (p === "account-management" || p === "change-password" || p === "reset-password" || p === "delete-account" || p === "account-subscription") {
@@ -6997,6 +7001,22 @@ onExecuteCurrentCampaign={async () => {
               }
               switchMode(settingValue);
               return true;
+            }
+            if (settingKey === "backgroundWorker.enabled") {
+              if (!["true", "false"].includes(settingValue)) return false;
+              const enabled = settingValue === "true";
+              setWorkerBusy(true);
+              try {
+                await setBackgroundWorkerEnabled({ data: { enabled } });
+                await refreshWorkerStatus();
+                toast.success(enabled ? "Background Worker turned on." : "Background Worker turned off. Running cloud campaigns were safely paused.");
+                return true;
+              } catch (error) {
+                toast.error(error instanceof Error ? error.message : "Could not update Background Worker.");
+                return false;
+              } finally {
+                setWorkerBusy(false);
+              }
             }
             if (settingKey === "walkthrough") {
               if (!["true", "false"].includes(settingValue)) return false;
