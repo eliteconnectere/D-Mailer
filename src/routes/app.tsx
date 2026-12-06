@@ -3738,6 +3738,9 @@ function removeCategory(kind: "duplicate" | "risky") {
           preferredProfileId: activeProfileId,
         } });
         persistentWorkspaceCampaignIdRef.current = sharedCampaign.campaignId ?? null;
+        if (sharedCampaign.status === "scheduled") {
+          throw new Error("This campaign already has a scheduled start. Cancel or change that schedule in Background Worker before starting it immediately.");
+        }
         // The campaign ID is returned asynchronously after the normal snapshot
         // may already have been written. Save it immediately so a quick app
         // close cannot lose the identity needed to continue this same campaign.
