@@ -813,7 +813,7 @@ function Workspace() {
   // Railway Background Worker (all paid plans). Entitlement and toggle are server-verified.
   const [workerStatus, setWorkerStatus] = useState<BackgroundWorkerStatus | null>(null);
   const [workerBusy, setWorkerBusy] = useState(false);
-  const [workerCounts, setWorkerCounts] = useState<{ total: number; sent: number; pending: number; sending: number; uncertain: number; status: string; lastError: string | null; senderEmail?: string | null } | null>(null);
+  const [workerCounts, setWorkerCounts] = useState<{ campaignId?: string; total: number; sent: number; pending: number; sending: number; uncertain: number; status: string; lastError: string | null; senderEmail?: string | null } | null>(null);
   const workerEventIdsSeenRef = useRef(new Set<string>());
   const workerEventsInitialisedRef = useRef(false);
   const workerEventsOwnerRef = useRef<string | null>(null);
@@ -1609,6 +1609,7 @@ function Workspace() {
         generatedRef.current = reconciled;
         setGenerated(reconciled);
         setWorkerCounts({
+          campaignId: trackedRun.id,
           total: trackedRun.targetCount,
           sent: trackedRun.sentCount,
           pending: outcomes.filter((row) => row.status === "pending").length,
@@ -1624,6 +1625,7 @@ function Workspace() {
         const latest = result.latestWorkerCounts;
         if (latest) {
           setWorkerCounts({
+            campaignId: latest.campaignId,
             total: latest.total,
             sent: latest.sent,
             pending: latest.pending,
@@ -1972,6 +1974,13 @@ function Workspace() {
   const sentCount = generated.filter((g) => g.sent).length;
   // Pending/Queued cover the whole current dataset — nothing is dropped unless the user removes it.
   const pending = validated ? Math.max(generated.length - sentCount, 0) : 0;
+  // When this workspace is attached to a canonical cloud campaign, the cards
+  // must show the same recipient ledger Railway updates, not the stale local
+  // generated list. Local counts remain the fallback for browser-only sends.
+  const cloudCampaignCounts = persistentWorkspaceCampaignIdRef.current &&
+    workerCounts?.campaignId === persistentWorkspaceCampaignIdRef.current ? workerCounts : null;
+  const displayedSentCount = cloudCampaignCounts ? cloudCampaignCounts.sent : sentCount;
+  const displayedPendingCount = cloudCampaignCounts ? cloudCampaignCounts.pending : pending;
 
   function buildGenerated(list: Recipient[]) {
     const hasA = Boolean(tplA.body.trim());
@@ -3515,7 +3524,7 @@ function removeCategory(kind: "duplicate" | "risky") {
         const state = await getWorkspaceCampaignState({ data: { campaignId } });
         if (disposed) return;
         const status = String(state.campaign.status);
-        setWorkerCounts((current) => ({ total: state.total, sent: state.sent, pending: state.pending, sending: state.sending, uncertain: state.uncertain, status, lastError: state.campaign.last_error ?? null, senderEmail: current?.senderEmail ?? null }));
+        setWorkerCounts((current) => ({ campaignId, total: state.total, sent: state.sent, pending: state.pending, sending: state.sending, uncertain: state.uncertain, status, lastError: state.campaign.last_error ?? null, senderEmail: current?.senderEmail ?? null }));
         const serverSent = new Set(state.recipients.filter((r) => r.status === "sent").map((r) => r.email));
         const newly = generatedRef.current.filter((g) => !g.sent && serverSent.has(g.email.trim().toLowerCase()));
         if (newly.length) {
@@ -5320,13 +5329,13 @@ function removeCategory(kind: "duplicate" | "risky") {
 
           <div className="mt-2 grid grid-cols-3 gap-1.5">
             <Stat
-              value={sentCount.toLocaleString()}
+              value={displayedSentCount.toLocaleString()}
               label="SENT"
               red
               badge={entitlements ? (entitlements.sent24h).toLocaleString() : undefined}
             />
-            <Stat value={pending.toLocaleString()} label="PENDING" />
-            <Stat value={pending.toLocaleString()} label="QUEUED" red />
+            <Stat value={displayedPendingCount.toLocaleString()} label="PENDING" />
+            <Stat value={displayedPendingCount.toLocaleString()} label="QUEUED" red />
           </div>
 
           {planAlert && (
