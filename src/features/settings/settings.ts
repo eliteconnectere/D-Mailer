@@ -11,6 +11,8 @@ export const NOTIFICATION_KINDS = [
   ["campaignCompleted", "Campaign completed"],
   ["campaignPaused", "Campaign paused or stopped"],
   ["campaignIssue", "Campaign sending issue"],
+  ["campaignScheduled", "Campaign scheduled or rescheduled"],
+  ["backgroundWorker", "Background Worker turned on or off"],
   ["validation", "Validation completed"],
   ["rotation", "Active sending profile rotated"],
   ["subscription", "Trial & subscription status"],
