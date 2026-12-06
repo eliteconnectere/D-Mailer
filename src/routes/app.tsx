@@ -817,6 +817,7 @@ function Workspace() {
   const [workerEvents, setWorkerEvents] = useState<Array<{ id: string; campaign_id: string | null; event_type: string; message: string; metadata: Record<string, unknown>; created_at: string }>>([]);
   const workerEventIdsSeenRef = useRef(new Set<string>());
   const workerEventsInitialisedRef = useRef(false);
+  const workerEventsOwnerRef = useRef<string | null>(null);
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
   const [scheduleAtInput, setScheduleAtInput] = useState("");
   const [scheduleSaving, setScheduleSaving] = useState(false);
@@ -3364,6 +3365,12 @@ function removeCategory(kind: "duplicate" | "risky") {
 
   useEffect(() => {
     if (!signedIn || !uid) return;
+    if (workerEventsOwnerRef.current !== uid) {
+      workerEventsOwnerRef.current = uid;
+      workerEventsInitialisedRef.current = false;
+      workerEventIdsSeenRef.current.clear();
+      setWorkerEvents([]);
+    }
     void refreshWorkerEvents();
     const channel = supabase.channel("worker-events-" + uid)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "workspace_worker_events", filter: "user_id=eq." + uid }, () => {
