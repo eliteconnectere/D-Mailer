@@ -307,6 +307,104 @@ export const getWorkspaceCampaignState = createServerFn({ method: "POST" })
 
 
 /**
+ * Read the same canonical campaign ledger used by the browser and Railway.
+ * This restores campaign tracking after the browser has been closed; it does
+ * not create or modify campaign or recipient records.
+ */
+export const getWorkspaceCampaignHistory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((_input: Record<string, never>) => ({}))
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: campaigns, error } = await db.from("workspace_campaigns")
+      .select("id,subject,recipient_count,sent_count,status,last_mode,started_at,scheduled_at,completed_at,created_at,updated_at,last_error")
+      .eq("user_id", context.userId)
+      .order("updated_at", { ascending: false })
+      .limit(20);
+    if (error) throw error;
+
+    const runs = [];
+    const daily = new Map<string, number>();
+    let latestWorkerCounts: {
+      total: number; sent: number; pending: number; sending: number;
+      uncertain: number; status: string; lastError: string | null; updatedAt: string;
+    } | null = null;
+
+    for (const campaign of campaigns ?? []) {
+      const rows: Array<{
+        normalized_email: string; recipient_email: string; recipient_name: string | null;
+        status: string; sent_at: string | null; updated_at: string | null;
+        last_error: string | null; gmail_profile_email: string | null;
+      }> = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data: page, error: rowsError } = await db.from("workspace_campaign_recipients")
+          .select("normalized_email,recipient_email,recipient_name,status,sent_at,updated_at,last_error,gmail_profile_email")
+          .eq("campaign_id", campaign.id)
+          .order("normalized_email", { ascending: true })
+          .range(offset, offset + 499);
+        if (rowsError) throw rowsError;
+        rows.push(...(page ?? []));
+        if (!page || page.length < 500) break;
+      }
+
+      const count = (status: string) => rows.filter((row) => row.status === status).length;
+      const sentRows = rows.filter((row) => row.status === "sent");
+      const senderEmails = [...new Set(rows.map((row) => String(row.gmail_profile_email ?? "").trim().toLowerCase()).filter(Boolean))];
+      for (const row of sentRows) {
+        const timestamp = row.sent_at ?? row.updated_at;
+        if (!timestamp) continue;
+        const day = new Date(timestamp).toISOString().slice(0, 10);
+        daily.set(day, (daily.get(day) ?? 0) + 1);
+      }
+
+      const startedAt = campaign.started_at ?? campaign.created_at ?? campaign.updated_at;
+      const recipientResults = rows.slice(0, 5000).map((row) => ({
+        email: String(row.recipient_email ?? row.normalized_email).toLowerCase(),
+        ...(row.recipient_name ? { name: row.recipient_name } : {}),
+        status: row.status === "sent" || row.status === "skipped" || row.status === "failed" ||
+          row.status === "pending" || row.status === "sending" || row.status === "uncertain"
+          ? row.status : "failed",
+        ...(row.last_error ? { reason: row.last_error } : {}),
+        at: row.sent_at ?? row.updated_at ?? startedAt,
+      }));
+      const mode = campaign.last_mode === "group" ? "group" as const : campaign.last_mode === "standard" ? "standard" as const : "elite" as const;
+      runs.push({
+        id: campaign.id,
+        startedAt,
+        ...(campaign.completed_at ? { finishedAt: campaign.completed_at } : {}),
+        mode,
+        status: campaign.status === "ready" ? "paused" : campaign.status,
+        targetCount: Number(campaign.recipient_count ?? rows.length),
+        sentCount: sentRows.length,
+        skippedCount: count("skipped"),
+        failedCount: count("failed"),
+        handedOffCount: 0,
+        recipients: recipientResults,
+        ...(senderEmails.length ? { senderEmail: senderEmails.join(", ") } : {}),
+      });
+
+      if (!latestWorkerCounts) {
+        latestWorkerCounts = {
+          total: Number(campaign.recipient_count ?? rows.length),
+          sent: sentRows.length,
+          pending: count("pending"),
+          sending: count("sending"),
+          uncertain: count("uncertain"),
+          status: String(campaign.status),
+          lastError: campaign.last_error ?? null,
+          updatedAt: campaign.updated_at ?? campaign.created_at,
+        };
+      }
+    }
+
+    const days = [...daily.entries()].sort(([a], [b]) => b.localeCompare(a)).slice(0, 5)
+      .map(([date, sent]) => ({ date, sent }));
+    return { runs, days, latestWorkerCounts };
+  });
+
+
+/**
  * Schedule an already-persisted workspace campaign on the same canonical
  * campaign row and recipient ledger. The Railway worker promotes it only
  * when scheduled_at is due and the owner's Background Worker is enabled.
