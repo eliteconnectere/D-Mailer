@@ -44,7 +44,7 @@ export type CampaignDay = { date: string; sent: number };
 export type CampaignRecipientResult = {
   email: string;
   name?: string;
-  status: "sent" | "skipped" | "failed" | "handed_off";
+  status: "sent" | "skipped" | "failed" | "handed_off" | "pending" | "sending" | "uncertain";
   reason?: string;
   at: string;
 };
@@ -53,7 +53,9 @@ export type CampaignExecution = {
   startedAt: string;
   finishedAt?: string;
   mode: "standard" | "elite" | "group";
-  status: "running" | "paused" | "stopped" | "completed" | "failed";
+  status: "running" | "paused" | "stopped" | "completed" | "failed" | "scheduled" | "cancelled" | "needs_review";
+  /** Gmail account(s) that actually delivered this campaign, from the canonical recipient ledger. */
+  senderEmail?: string;
   targetCount: number;
   sentCount: number;
   skippedCount: number;
