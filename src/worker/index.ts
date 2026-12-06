@@ -71,6 +71,7 @@ class Worker {
   private ownerGate = new Map<string, OwnerGate>();
   private lastHeartbeat = new Map<string, number>();
   private lastRecoverable = new Map<string, number>();
+  private scheduledWaitingNotified = new Set<string>();
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private deps: DeliveryDeps) {}
@@ -84,7 +85,7 @@ class Worker {
       : eventType.includes("completed") ? "completed"
       : eventType === "worker_disabled" ? "disabled"
       : eventType === "worker_enabled" || eventType === "worker_restarted" ? "online"
-      : eventType === "campaign_started" || eventType === "batch_completed" ? "sending"
+      : eventType === "campaign_started" || eventType === "scheduled_campaign_started" || eventType === "batch_completed" ? "sending"
       : eventType === "batch_claimed" || eventType === "campaign_detected" ? "preparing"
       : "online";
     try {
@@ -96,6 +97,18 @@ class Worker {
       };
       if (campaignId) patch["active_campaign_id"] = campaignId;
       await this.db.from("workspace_worker_settings").update(patch).eq("user_id", userId);
+      const allowedKeys = new Set(["sent", "total", "count", "uncertain", "outcome", "reason", "visibility", "scheduledAt", "recipientCount"]);
+      const safeMetadata = Object.fromEntries(Object.entries(_metadata).filter(([key, value]) =>
+        allowedKeys.has(key) && (typeof value === "string" || typeof value === "number" || typeof value === "boolean" || value === null)
+      ));
+      const { error: eventError } = await this.db.from("workspace_worker_events").insert({
+        user_id: userId,
+        campaign_id: campaignId,
+        event_type: eventType,
+        message: message.slice(0, 300),
+        metadata: safeMetadata,
+      });
+      if (eventError) log("warn", "could not persist worker event", { eventType, code: eventError.code ?? null });
     } catch {
       log("warn", "could not update live worker status", { eventType });
     }
@@ -177,11 +190,79 @@ class Worker {
     }
   }
 
+  /**
+   * Promote due schedules by changing the SAME canonical campaign row from
+   * scheduled to running. The conditional update is the cross-replica claim:
+   * only one worker can win while status is still scheduled.
+   */
+  private async promoteDueScheduledCampaigns() {
+    const now = new Date().toISOString();
+    const { data: dueRows, error } = await this.db.from("workspace_campaigns")
+      .select("id,user_id,subject,recipient_count,scheduled_at")
+      .eq("status", "scheduled")
+      .lte("scheduled_at", now)
+      .is("started_at", null)
+      .order("scheduled_at", { ascending: true })
+      .limit(100);
+    if (error) {
+      log("warn", "could not poll due scheduled campaigns", { code: error.code ?? null });
+      return;
+    }
+    for (const campaign of dueRows ?? []) {
+      if (this.stopping) break;
+      const gate = await this.gate(campaign.user_id);
+      if (!gate.allowed || !gate.owner) {
+        if (gate.reason && !this.scheduledWaitingNotified.has(campaign.id)) {
+          this.scheduledWaitingNotified.add(campaign.id);
+          await this.event(
+            campaign.user_id,
+            campaign.id,
+            "scheduled_waiting_worker",
+            "The scheduled time has arrived, but Background Worker is off or unavailable. No emails were sent; this campaign remains scheduled.",
+            { scheduledAt: campaign.scheduled_at, recipientCount: Number(campaign.recipient_count ?? 0), reason: gate.reason },
+          );
+        }
+        continue;
+      }
+      this.scheduledWaitingNotified.delete(campaign.id);
+      const { data: claimed, error: claimError } = await this.db.from("workspace_campaigns")
+        .update({
+          status: "running",
+          started_at: now,
+          paused_at: null,
+          completed_at: null,
+          last_error: null,
+          updated_at: now,
+        })
+        .eq("id", campaign.id)
+        .eq("user_id", campaign.user_id)
+        .eq("status", "scheduled")
+        .lte("scheduled_at", now)
+        .is("started_at", null)
+        .select("id")
+        .maybeSingle();
+      if (claimError) {
+        log("warn", "could not claim due scheduled campaign", { campaignId: campaign.id, code: claimError.code ?? null });
+        continue;
+      }
+      if (!claimed) continue;
+      await this.event(
+        campaign.user_id,
+        campaign.id,
+        "scheduled_campaign_started",
+        "The scheduled campaign has reached its start time. Background Worker is now starting delivery.",
+        { scheduledAt: campaign.scheduled_at, recipientCount: Number(campaign.recipient_count ?? 0) },
+      );
+      log("info", "scheduled campaign promoted to running", { campaignId: campaign.id });
+    }
+  }
+
   async tick() {
     if (this.stopping) return;
     try {
       await this.noticeStopped();
       await this.heartbeats();
+      await this.promoteDueScheduledCampaigns();
       const { data, error } = await this.db.from("workspace_campaigns").select(CAMPAIGN_COLUMNS)
         .eq("status", "running").not("started_at", "is", null).order("updated_at", { ascending: true }).limit(100);
       if (error) { log("warn", "could not poll running campaigns", { code: error.code ?? null }); return; }
