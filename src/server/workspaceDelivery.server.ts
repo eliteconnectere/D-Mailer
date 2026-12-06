@@ -20,7 +20,7 @@ export const GMAIL_CONNECTOR_ID = "google_mail";
 export const MAX_GROUP_RECIPIENTS = 500;
 export const CLAIM_LEASE_SECONDS = 240;
 
-export type CampaignStatus = "ready" | "running" | "paused" | "completed" | "needs_review" | "failed" | "cancelled";
+export type CampaignStatus = "ready" | "scheduled" | "running" | "paused" | "completed" | "needs_review" | "failed" | "cancelled";
 
 export type WorkerCampaign = {
   id: string;
