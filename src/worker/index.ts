@@ -83,7 +83,7 @@ class Worker {
       : eventType.includes("paused") ? "paused"
       : eventType.includes("cancelled") ? "stopped"
       : eventType.includes("completed") ? "completed"
-      : eventType === "worker_disabled" ? "disabled"
+      : eventType === "worker_disabled" || eventType === "scheduled_waiting_worker" ? "disabled"
       : eventType === "worker_enabled" || eventType === "worker_restarted" ? "online"
       : eventType === "campaign_started" || eventType === "scheduled_campaign_started" || eventType === "batch_completed" ? "sending"
       : eventType === "batch_claimed" || eventType === "campaign_detected" ? "preparing"
