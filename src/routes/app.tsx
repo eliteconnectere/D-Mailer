@@ -5012,6 +5012,10 @@ function removeCategory(kind: "duplicate" | "risky") {
                               <div className="rounded-lg bg-soft/60 p-2"><strong className="block text-[15px] text-ink">{Math.max(0, workerStatus.activeCampaign.recipientCount-workerStatus.activeCampaign.sentCount)}</strong><span className="text-[9px] text-ink-soft">Remaining</span></div>
                               <div className="rounded-lg bg-soft/60 p-2"><strong className="block text-[15px] text-ink">{workerStatus.activeCampaign.delaySeconds}s</strong><span className="text-[9px] text-ink-soft">Send interval</span></div>
                             </div>
+                            <p className="mt-2 rounded-lg bg-brand/5 px-3 py-2 text-[10.5px] leading-relaxed text-ink-soft">
+                              Estimated completion: <strong className="text-ink">{new Date(Date.now() + Math.max(0, workerStatus.activeCampaign.recipientCount-workerStatus.activeCampaign.sentCount-1) * workerStatus.activeCampaign.delaySeconds * 1000).toLocaleString()}</strong>
+                              <span className="block">Based on the remaining recipients and {workerStatus.activeCampaign.delaySeconds}-second send interval; actual completion can vary with Gmail response times, retries or pauses.</span>
+                            </p>
                             <p className="mt-2 text-[10px] text-ink-soft">Live cloud campaign. Change the interval here or in the campaign pace controls; the worker applies the new pace without creating another campaign.</p>
                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
                               {[3, 4, 5, 6, 7, 8].map((seconds) => (
@@ -5057,12 +5061,15 @@ function removeCategory(kind: "duplicate" | "risky") {
                             {workerStatus.scheduledCampaigns.map((campaign) => {
                               const localValue = new Date(new Date(campaign.scheduledAt).getTime() - new Date(campaign.scheduledAt).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
                               const value = scheduledTimeDrafts[campaign.id] ?? localValue;
+                              const scheduledFinishAt = new Date(new Date(campaign.scheduledAt).getTime() + Math.max(0, campaign.recipientCount - 1) * campaign.delaySeconds * 1000);
                               return (
                                 <div key={campaign.id} className="rounded-xl border border-line bg-background p-3">
                                   <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
                                       <p className="truncate text-[12px] font-semibold text-ink">{campaign.subject || "Workspace campaign"}</p>
-                                      <p className="mt-0.5 text-[10px] text-ink-soft">{campaign.recipientCount.toLocaleString()} recipients · {new Date(campaign.scheduledAt).toLocaleString()}</p>
+                                      <p className="mt-0.5 text-[10px] text-ink-soft">{campaign.recipientCount.toLocaleString()} recipients · Starts {new Date(campaign.scheduledAt).toLocaleString()}</p>
+                                      <p className="mt-1 text-[10.5px] font-semibold text-brand">Estimated finish: {scheduledFinishAt.toLocaleString()}</p>
+                                      <p className="text-[9.5px] text-ink-soft">Calculated using the saved {campaign.delaySeconds}-second send interval. Actual finish may vary with Gmail response times, retries or pauses.</p>
                                     </div>
                                     <span className="shrink-0 rounded-full bg-amber-100 px-2 py-1 text-[9px] font-bold text-amber-800">SCHEDULED</span>
                                   </div>
