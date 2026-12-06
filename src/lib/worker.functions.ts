@@ -13,7 +13,7 @@ export type BackgroundWorkerStatus = {
   liveMessage: string | null;
   runningCampaigns: number;
   activeCampaign: { id: string; status: string; subject: string | null; recipientCount: number; sentCount: number; delaySeconds: number; updatedAt: string | null } | null;
-  scheduledCampaigns: Array<{ id: string; subject: string | null; scheduledAt: string; recipientCount: number; sentCount: number }>;
+  scheduledCampaigns: Array<{ id: string; subject: string | null; scheduledAt: string; recipientCount: number; sentCount: number; delaySeconds: number }>;
 };
 
 function emailOf(context: { claims?: unknown }) {
@@ -36,7 +36,7 @@ export const getBackgroundWorkerStatus = createServerFn({ method: "POST" })
       db.from("workspace_campaigns").select("id,status,subject,recipient_count,sent_count,delay_seconds,updated_at")
         .eq("user_id", context.userId).in("status", ["running", "paused"]).not("started_at", "is", null)
         .order("updated_at", { ascending: false }).limit(1),
-      db.from("workspace_campaigns").select("id,subject,scheduled_at,recipient_count,sent_count")
+      db.from("workspace_campaigns").select("id,subject,scheduled_at,recipient_count,sent_count,delay_seconds")
         .eq("user_id", context.userId).eq("status", "scheduled").not("scheduled_at", "is", null)
         .order("scheduled_at", { ascending: true }).limit(100),
     ]);
@@ -61,6 +61,7 @@ export const getBackgroundWorkerStatus = createServerFn({ method: "POST" })
       scheduledCampaigns: (scheduledRows ?? []).map((row: any) => ({
         id: String(row.id), subject: row.subject ?? null, scheduledAt: String(row.scheduled_at),
         recipientCount: Number(row.recipient_count ?? 0), sentCount: Number(row.sent_count ?? 0),
+        delaySeconds: Math.max(3, Math.min(8, Number(row.delay_seconds ?? 3))),
       })),
     };
   });
