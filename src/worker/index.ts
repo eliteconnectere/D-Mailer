@@ -149,9 +149,9 @@ class Worker {
   }
 
   /** Paid-plan entitlement + owner toggle, re-verified server-side every minute. */
-  private async gate(userId: string): Promise<OwnerGate> {
+  private async gate(userId: string, forceRefresh = false): Promise<OwnerGate> {
     const cached = this.ownerGate.get(userId);
-    if (cached && Date.now() - cached.checkedAt < OWNER_CACHE_MS) return cached;
+    if (!forceRefresh && cached && Date.now() - cached.checkedAt < OWNER_CACHE_MS) return cached;
     let gate: OwnerGate;
     try {
       const { data: setting, error } = await this.db.from("workspace_worker_settings").select("enabled").eq("user_id", userId).maybeSingle();
@@ -212,7 +212,10 @@ class Worker {
     }
     for (const campaign of dueRows ?? []) {
       if (this.stopping) break;
-      const gate = await this.gate(campaign.user_id);
+      // A scheduled start must observe the owner's latest toggle immediately;
+      // the normal one-minute entitlement cache must never start a due campaign
+      // after the owner has turned Background Worker off.
+      const gate = await this.gate(campaign.user_id, true);
       if (!gate.allowed || !gate.owner) {
         if (gate.reason && !this.scheduledWaitingNotified.has(campaign.id)) {
           this.scheduledWaitingNotified.add(campaign.id);
