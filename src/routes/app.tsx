@@ -5768,6 +5768,22 @@ function removeCategory(kind: "duplicate" | "risky") {
                     {engine === "paused" ? "Resume Campaign" : "Execute Campaign"}
                   </button>
                   <button
+                    type="button"
+                    onClick={() => {
+                      if (!workerStatus?.enabled) {
+                        toast.info("Turn on Background Worker before scheduling this campaign.");
+                        setPanel("menu");
+                        setMenuView("backgroundWorker");
+                        return;
+                      }
+                      setScheduleDialogOpen((open) => !open);
+                    }}
+                    disabled={engine === "sending" || engine === "paused" || mode === "standard" || !validated || generated.length === 0}
+                    className="flex items-center gap-1.5 rounded-full border border-brand/40 bg-brand/5 px-3.5 py-2 text-[12.5px] font-semibold text-brand disabled:opacity-40"
+                  >
+                    <Timer className="size-3.5" /> Schedule
+                  </button>
+                  <button
                     onClick={() => { void pauseCampaign(); }}
                     disabled={engine !== "sending"}
                     className="flex items-center gap-1.5 rounded-full border border-line px-3.5 py-2 text-[12.5px] font-semibold text-ink disabled:opacity-40"
@@ -5786,6 +5802,38 @@ function removeCategory(kind: "duplicate" | "risky") {
                     <RotateCcw className="size-3.5" /> Reset
                   </button>
                 </div>
+                {scheduleDialogOpen && (
+                  <div className="mt-3 rounded-xl border border-brand/30 bg-brand/5 p-3">
+                    <p className="text-[12px] font-semibold text-ink">Schedule this existing campaign</p>
+                    <p className="mt-1 text-[10.5px] leading-relaxed text-ink-soft">The same campaign and recipient records will be kept. Nothing is sent before the selected time.</p>
+                    <label className="mt-2 block text-[10px] font-semibold text-ink-soft" htmlFor="workspace-campaign-scheduled-at">Start date and time</label>
+                    <input
+                      id="workspace-campaign-scheduled-at"
+                      type="datetime-local"
+                      min={new Date(Date.now() + 60_000 - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16)}
+                      value={scheduleAtInput}
+                      onChange={(event) => setScheduleAtInput(event.target.value)}
+                      className="mt-1 min-h-11 w-full rounded-lg border border-line bg-background px-3 text-[12px] text-ink"
+                    />
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={scheduleSaving || !scheduleAtInput}
+                        onClick={() => {
+                          setScheduleSaving(true);
+                          void scheduleCurrentCampaign(new Date(scheduleAtInput).toISOString())
+                            .then(() => toast.success("Campaign scheduled in Background Worker. No emails have been sent yet."))
+                            .catch((error) => toast.error(error instanceof Error ? error.message : "Campaign could not be scheduled."))
+                            .finally(() => setScheduleSaving(false));
+                        }}
+                        className="min-h-10 rounded-full bg-brand px-4 text-[11px] font-bold text-white disabled:opacity-50"
+                      >
+                        {scheduleSaving ? "Scheduling…" : "Confirm Schedule"}
+                      </button>
+                      <button type="button" onClick={() => setScheduleDialogOpen(false)} className="min-h-10 rounded-full border border-line px-4 text-[11px] font-semibold text-ink">Cancel</button>
+                    </div>
+                  </div>
+                )}
               </Card>
             )}
           </>
